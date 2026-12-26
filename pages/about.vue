@@ -25,9 +25,6 @@
           <li>
             <a href="https://muse-ui.org/">Muse-UI</a> - 前端组件库
           </li>
-          <li>
-            <a href="http://idangero.us/swiper/">Swiper</a> - 实现图片滑动
-          </li>
         </ul>
         <p>
           Going Full Static, by

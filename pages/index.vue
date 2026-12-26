@@ -54,6 +54,7 @@
 <script>
 // @ is an alias to /src
 import Bar from '@/components/Bar.vue'
+import { fetchJson } from '@/utils/fetch-json.js'
 
 export default {
   name: 'HomePage',
@@ -71,10 +72,9 @@ export default {
     }
   },
   created () {
-    this.$axios
-      .get(`${this.$store.state.API_BASE_URL}api/star`)
-      .then((resp) => {
-        const d = resp.data
+    if (process.server && this.$config.matheContentApiUrl) { return }
+    fetchJson(`${this.$store.state.API_BASE_URL}api/star`)
+      .then((d) => {
         if (d.code === 0) {
           this.star = d.data
         } else {
@@ -86,13 +86,12 @@ export default {
   },
   methods: {
     postStar () {
-      this.$axios({
+      fetchJson(`${this.$store.state.API_BASE_URL}api/star`, {
         method: 'post',
-        url: `${this.$store.state.API_BASE_URL}api/star`,
-        data: '_=' + Date.now()
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: '_=' + Date.now()
       })
-        .then((resp) => {
-          const d = resp.data
+        .then((d) => {
           if (d.code === 0) {
             this.star = d.data
           } else {

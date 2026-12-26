@@ -1,11 +1,15 @@
 import fs from 'fs/promises'
 
-import axios from 'axios'
 import store from './store.js'
+import { fetchJson } from './utils/fetch-json.js'
+
+const matheContentApiUrl = process.env.MATHE_CONTENT_API_URL
 
 export default {
   // Target: https://go.nuxtjs.dev/config-target
   target: 'static',
+
+  privateRuntimeConfig: { matheContentApiUrl },
 
   // Global page headers: https://go.nuxtjs.dev/config-head
   head: {
@@ -44,8 +48,7 @@ export default {
   // Modules: https://go.nuxtjs.dev/config-modules
   modules: [
     // https://go.nuxtjs.dev/pwa
-    '@nuxtjs/pwa',
-    '@nuxtjs/axios'
+    '@nuxtjs/pwa'
   ],
 
   // PWA module configuration: https://go.nuxtjs.dev/pwa
@@ -73,18 +76,18 @@ export default {
   generate: {
     async routes () {
       let classes
-      try {
-        if ((await fs.stat('./trees.json')).isFile()) {
+      if (matheContentApiUrl) {
+        classes = (await store._fetchTrees(matheContentApiUrl)).trees
+      } else {
+        try {
           classes = JSON.parse(await fs.readFile('./trees.json'))
-        } else {
-          throw new TypeError('trees.json not a file.')
-        }
-      } catch (error) {
-        // eslint-disable-next-line no-console
-        console.warn(error)
-        classes = (await store._fetchTrees()).trees
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.warn(error)
+          classes = (await store._fetchTrees()).trees
 
-        await fs.writeFile('trees.json', JSON.stringify(classes))
+          await fs.writeFile('trees.json', JSON.stringify(classes))
+        }
       }
 
       const sections = classes.map(({ name: className, data: chapters }) =>
@@ -102,9 +105,9 @@ export default {
       }
 
       const requests = sections.map(({ className, tid }) =>
-        axios.get(`${store.API_LOCAL_BASE_URL}api/qlist`, {
+        fetchJson(`${matheContentApiUrl || store.API_LOCAL_BASE_URL}api/qlist`, {
           params: { tk: tkMap[className], tid }
-        }).then(resp => resp.data)
+        })
       )
 
       const qlistData = (await Promise.all(requests)).map(resp => resp.data)
@@ -142,7 +145,8 @@ export default {
 
       return pagesRoutes
     },
-    interval: 100,
+    concurrency: matheContentApiUrl ? 12 : 500,
+    interval: matheContentApiUrl ? 0 : 100,
     subFolders: false
   }
 }

@@ -30,6 +30,7 @@
 <script>
 import DraggableImg from '@/components/DraggableImg.vue'
 import Crash from '@/components/Crash.vue'
+import { fetchJson } from '@/utils/fetch-json.js'
 
 // ref: https://stackoverflow.com/questions/6274339/how-can-i-shuffle-an-array
 /**
@@ -70,11 +71,10 @@ export default {
     this.imgs.length = 0
     const imgs = []
     try {
-      const resp = await this.$axios.get(`${this.$store.state.API_LOCAL_BASE_URL}api/question`, {
+      const url = this.$config.matheContentApiUrl || this.$store.state.API_LOCAL_BASE_URL
+      const d = await fetchJson(`${url}api/question`, {
         params: { name: this.name }
       })
-
-      const d = resp.data
       if (d.code === 0) {
         for (const k of ['tk', 'diff']) {
           this[k] = d.data[k]

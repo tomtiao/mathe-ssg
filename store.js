@@ -1,21 +1,14 @@
-import axios from 'axios'
+import { fetchJson } from './utils/fetch-json.js'
 
 const API_BASE_URL = 'https://api.neumathe.xyz:8181/'
 const API_LOCAL_BASE_URL = 'http://localhost:2333/'
 
-function fetchTrees ($axios = axios) {
-  return $axios
-    .get(`${API_BASE_URL}api/clist`)
-    .then((resp) => {
-      const d = resp.data
-      if (d.code === 0) {
-        return d.data
-      } else {
-        throw new Error(d.msg)
-      }
-    })
-    // eslint-disable-next-line
-    .catch(e => console.warn(e));
+async function fetchTrees (baseURL = API_BASE_URL) {
+  const response = await fetchJson(`${baseURL}api/clist`)
+  if (response.code !== 0) {
+    throw new Error(response.msg)
+  }
+  return response.data
 }
 
 export default {

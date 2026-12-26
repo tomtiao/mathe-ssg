@@ -7,17 +7,15 @@
     "build": "nuxt build",
     "start": "nuxt start",
     "generate": "nuxt generate",
+    "generate:sqlite": "node scripts/generate-from-sqlite.js",
     "lint:js": "eslint --ext \".js,.vue\" --ignore-path .gitignore .",
     "lint": "yarn lint:js",
     "lintfix": "yarn lint:js --fix"
   },
   "dependencies": {
-    "@nuxtjs/axios": "^5.13.6",
     "@nuxtjs/pwa": "^3.3.5",
-    "axios": "^0.24.0",
     "core-js": "^3.19.3",
     "nuxt-edge": "^2.16.0-27358576.777a4b7f",
-    "swiper": "6",
     "vue": "^2.6.14",
     "vue-server-renderer": "^2.6.14",
     "vue-template-compiler": "^2.6.14",

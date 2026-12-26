@@ -21,6 +21,20 @@ $ yarn generate
 
 For detailed explanation on how things work, check out the [documentation](https://nuxtjs.org).
 
+## Generate from a question bank backup
+
+Use Node.js 22.13 or later and Yarn Classic. Keep `mathe.db` and its accompanying
+`clist.json` catalog export outside the repository.
+
+```bash
+yarn install --frozen-lockfile
+yarn generate:sqlite /path/to/mathe.db /path/to/clist.json
+```
+
+The command reads the SQLite database in read-only mode and writes the site to
+`dist/`. The temporary question API runs on loopback during generation. GitHub
+Pages can serve the generated pages and question payloads as static files.
+
 ## Special Directories
 
 You can create the following extra directories, some of which have special behaviors. Only `pages` is required; you can delete them if you don't want to use their functionality.

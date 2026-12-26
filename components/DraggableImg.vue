@@ -1,22 +1,36 @@
 <template>
-  <div class="drag-img" :style="{cursor: pointer ? 'pointer' : 'unset'}" @click="setColor">
-    <div class="swiper-container" :style="{zoom: imgScale}">
-      <div class="swiper-wrapper" :class="color">
-        <img :src="src" class="swiper-slide" @load="draggable">
+  <div
+    class="drag-img"
+    :style="{cursor: pointer ? 'pointer' : 'unset'}"
+    @click.capture="ignoreDragClick"
+    @click="setColor"
+  >
+    <div
+      class="image-scroll"
+      :style="{zoom: imgScale}"
+      @pointerdown="startDrag"
+      @pointermove="moveDrag"
+      @pointerup="endDrag"
+      @pointercancel="endDrag"
+      @pointerleave="endDrag"
+      @lostpointercapture="endDrag"
+    >
+      <div class="image-wrapper" :class="color">
+        <img :src="src" draggable="false">
       </div>
     </div>
   </div>
 </template>
 
 <script>
-import Swiper from 'swiper'
-
 export default {
   name: 'DraggableImg',
   props: ['src', 'isAnswer', 'pointer', 'imgScale', 'green'],
   data () {
     return {
-      status: -1
+      status: -1,
+      dragStart: null,
+      dragged: false
     }
   },
   computed: {
@@ -29,17 +43,34 @@ export default {
     }
   },
   methods: {
-    draggable (e) {
-      // init swiper
-      const ele = e.target.parentNode.parentNode
-      // initing swiper only when it is visible
-      // ref: https://stackoverflow.com/questions/19669786/check-if-element-is-visible-in-dom
-      if (e.target.offsetParent !== null) {
-        // eslint-disable-next-line no-new
-        new Swiper(ele, {
-          slidesPerView: 'auto',
-          freeMode: true
-        })
+    startDrag (event) {
+      this.dragged = false
+      const element = event.currentTarget
+      if (event.pointerType === 'mouse' && event.button === 0 && element.scrollWidth > element.clientWidth) {
+        this.dragStart = { id: event.pointerId, x: event.clientX, scrollLeft: element.scrollLeft }
+      }
+    },
+    moveDrag (event) {
+      const start = this.dragStart
+      if (!start || event.pointerId !== start.id) { return }
+      const distance = event.clientX - start.x
+      if (!this.dragged) {
+        if (Math.abs(distance) < 4) { return }
+        this.dragged = true
+        event.currentTarget.setPointerCapture(start.id)
+      }
+      event.currentTarget.scrollLeft = start.scrollLeft - distance / (this.imgScale || 1)
+    },
+    endDrag (event) {
+      if (this.dragStart?.id === event.pointerId) {
+        this.dragStart = null
+      }
+    },
+    ignoreDragClick (event) {
+      if (this.dragged && event.detail > 0) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        this.dragged = false
       }
     },
     setColor () {
@@ -84,15 +115,12 @@ export default {
   background: lightgreen;
 }
 
-.swiper-wrapper {
+.image-wrapper {
+  display: flex;
+  align-items: center;
+  min-width: 100%;
+  width: max-content;
   min-height: 56px;
-}
-
-@supports (align-items: center) {
-  .swiper-wrapper {
-    display: flex;
-    align-items: center;
-  }
 }
 
 img {
@@ -100,9 +128,15 @@ img {
   height: initial;
   mix-blend-mode: multiply;
   margin: 0 auto;
+  user-select: none;
 }
 
-.swiper-container {
-  overflow: hidden;
+.image-scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.image-scroll::-webkit-scrollbar {
+  display: none;
 }
 </style>

@@ -1,5 +1,7 @@
-const API_BASE_URL = 'https://api.neumathe.xyz:8181/'
-const API_LOCAL_BASE_URL = 'http://localhost:2333/'
+import api from '../store.js'
+import { fetchJson } from '../utils/fetch-json.js'
+
+const { API_BASE_URL, API_LOCAL_BASE_URL } = api
 
 export const state = () => ({
   API_BASE_URL,
@@ -116,29 +118,16 @@ export const actions = {
     commit('updateTrees', trees)
     commit('updateTime', updateTime)
   },
-  async fetchTrees () {
-    return await this.$axios
-      .get(`${API_BASE_URL}api/clist`)
-      .then((resp) => {
-        const d = resp.data
-        if (d.code === 0) {
-          return d.data
-        } else {
-          throw new Error(d.msg)
-        }
-      })
-    // eslint-disable-next-line
-        .catch(e => console.warn(e));
+  fetchTrees () {
+    return api._fetchTrees(this.$config.matheContentApiUrl)
   },
   async qlist ({ state }, { tk: className, tid, page }) {
     let result = {}
     try {
-      const resp = await this.$axios
-        .get(`${state.API_LOCAL_BASE_URL}api/qlist`, {
-          params: { tk: state.tkMap[className], tid, page, per: 5 }
-        })
-
-      const d = resp.data
+      const url = this.$config.matheContentApiUrl || state.API_LOCAL_BASE_URL
+      const d = await fetchJson(`${url}api/qlist`, {
+        params: { tk: state.tkMap[className], tid, page, per: 5 }
+      })
 
       if (d.code === 0) {
         result = {
