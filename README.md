@@ -37,6 +37,20 @@ Question pages and payloads reference deduplicated PNG and JPEG files in
 `dist/question-images/`. Deploy the entire `dist/` directory so the pages and
 their images are available together.
 
+### Build and publish from R2
+
+In GitHub Actions, run **Publish GitHub Pages** with `source: r2`. Leave
+`publish` unchecked to verify the build and upload its artifact. Select
+`publish` to deploy it to GitHub Pages. Use `source: release` to redeploy the
+existing release snapshot.
+
+The R2 build downloads `v1/mathe.db` and `v1/clist.json` from the private
+`mathe-question-bank` bucket and checks them against
+`.github/r2-question-bank-v1.sha256`. The workflow reads the repository
+variable `R2_ENDPOINT` and the repository secrets `R2_ACCESS_KEY_ID` and
+`R2_SECRET_ACCESS_KEY`. Set the optional repository variable `R2_BUCKET` if
+your bucket has a different name.
+
 ## Special Directories
 
 You can create the following extra directories, some of which have special behaviors. Only `pages` is required; you can delete them if you don't want to use their functionality.

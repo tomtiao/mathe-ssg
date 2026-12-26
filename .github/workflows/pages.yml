@@ -2,6 +2,18 @@ name: Publish GitHub Pages
 
 on:
   workflow_dispatch:
+    inputs:
+      source:
+        description: Build from the R2 question bank or reuse the release snapshot
+        type: choice
+        default: r2
+        options:
+          - r2
+          - release
+      publish:
+        description: Deploy the packaged site to GitHub Pages
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -15,18 +27,53 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Check out the release branch
+      - name: Check out the selected site source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/heads/release
+          ref: ${{ inputs.source == 'release' && 'refs/heads/release' || github.sha }}
           path: site
           persist-credentials: false
+      - name: Download and verify the R2 question bank
+        if: inputs.source == 'r2'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
+          R2_BUCKET: ${{ vars.R2_BUCKET || 'mathe-question-bank' }}
+        shell: bash
+        run: |
+          if [[ -z "$AWS_ACCESS_KEY_ID" || -z "$AWS_SECRET_ACCESS_KEY" || -z "$R2_ENDPOINT" ]]; then
+            echo "::error::Configure R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY as repository secrets and R2_ENDPOINT as a repository variable."
+            exit 1
+          fi
+          data_dir="$RUNNER_TEMP/mathe-question-bank"
+          mkdir -p "$data_dir"
+          for file in mathe.db clist.json; do
+            aws --no-cli-pager --region auto --endpoint-url "$R2_ENDPOINT" s3api get-object \
+              --bucket "$R2_BUCKET" --key "v1/$file" "$data_dir/$file" >/dev/null
+          done
+          cd "$data_dir"
+          sha256sum --check "$GITHUB_WORKSPACE/site/.github/r2-question-bank-v1.sha256"
+      - name: Set up Node.js
+        if: inputs.source == 'r2'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Generate the static site
+        if: inputs.source == 'r2'
+        working-directory: site
+        run: |
+          corepack enable
+          corepack install --global yarn@1.22.22
+          yarn install --frozen-lockfile --non-interactive
+          yarn generate:sqlite "$RUNNER_TEMP/mathe-question-bank/mathe.db" "$RUNNER_TEMP/mathe-question-bank/clist.json"
       - name: Upload the static site
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: site
+          path: ${{ inputs.source == 'release' && 'site' || 'site/dist' }}
 
   deploy:
+    if: inputs.publish
     runs-on: ubuntu-latest
     needs: package
     permissions:
