@@ -30,7 +30,7 @@ Deploy the whole `.output/public/` directory.
 In GitHub Actions, run **Publish GitHub Pages** with `source: r2`. Leave
 `publish` unchecked to verify the build and upload its artifact. Select
 `publish` to deploy it to GitHub Pages. Use `source: release` to redeploy the
-existing release snapshot.
+last Nuxt 2 snapshot from the `legacy-nuxt2` tag without downloading from R2.
 
 The R2 build downloads `v1/mathe.db` and `v1/clist.json` from the private
 `mathe-question-bank` bucket and checks them against

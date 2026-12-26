@@ -7,7 +7,6 @@
   >
     <div
       class="image-scroll"
-      :style="{zoom: imgScale}"
       @pointerdown="startDrag"
       @pointermove="moveDrag"
       @pointerup="endDrag"
@@ -15,7 +14,7 @@
       @pointerleave="endDrag"
       @lostpointercapture="endDrag"
     >
-      <div class="image-wrapper" :class="color">
+      <div class="image-wrapper" :class="color" :style="{ zoom: imgScale }">
         <img v-if="src" :src="src" :alt="alt" :loading="loading" draggable="false">
         <span v-else class="missing-image">{{ alt }}图片缺失</span>
       </div>
@@ -55,7 +54,8 @@ export default {
     startDrag (event) {
       this.dragged = false
       const element = event.currentTarget
-      if (event.pointerType === 'mouse' && event.button === 0 && element.scrollWidth > element.clientWidth) {
+      if (event.pointerType !== 'touch' && event.isPrimary && event.button === 0 &&
+          element.scrollWidth > element.clientWidth) {
         this.dragStart = { id: event.pointerId, x: event.clientX, scrollLeft: element.scrollLeft }
       }
     },
@@ -68,7 +68,7 @@ export default {
         this.dragged = true
         event.currentTarget.setPointerCapture(start.id)
       }
-      event.currentTarget.scrollLeft = start.scrollLeft - distance / (this.imgScale || 1)
+      event.currentTarget.scrollLeft = start.scrollLeft - distance
     },
     endDrag (event) {
       if (this.dragStart?.id === event.pointerId) {
@@ -133,6 +133,7 @@ export default {
 }
 
 img {
+  flex-shrink: 0;
   width: initial;
   height: initial;
   mix-blend-mode: multiply;

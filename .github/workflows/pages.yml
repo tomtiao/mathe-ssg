@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: Build from the R2 question bank or reuse the release snapshot
+        description: Build from the R2 question bank or reuse the legacy Nuxt 2 snapshot
         type: choice
         default: r2
         options:
@@ -30,7 +30,7 @@ jobs:
       - name: Check out the selected site source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.source == 'release' && 'refs/heads/release' || github.sha }}
+          ref: ${{ inputs.source == 'release' && 'refs/tags/legacy-nuxt2' || github.sha }}
           path: site
           persist-credentials: false
       - name: Download and verify the R2 question bank
