@@ -14,18 +14,19 @@
 
     <main class="app-container">
       <Question v-for="(question, index) in bankPage.questions" :key="question.id"
-        :question="question" :no="bankPage.offset + index + 1" :eager-stem="index === 0" />
+        :question="question" :no="bankPage.offset + index + 1"
+        :eager-stem="index < 2" :eager-options="index === 0" :high-priority-stem="index === 0" />
       <p v-if="!bankPage.questions.length" class="empty">本小节暂无题目</p>
 
       <QuestionPagination :current="current" :total-pages="bankPage.totalPages" :link-to-page="linkToPage" />
       <nav v-if="previous || next" class="sections" aria-label="相邻小节">
         <NuxtLink v-if="previous" :to="questionPagePath(subject, previous.id)">
-          <span class="material-icons" aria-hidden="true">keyboard_arrow_left</span>
+          <AppIcon name="keyboard_arrow_left" />
           {{ previous.text }}
         </NuxtLink>
         <NuxtLink v-if="next" :to="questionPagePath(subject, next.id)">
           {{ next.text }}
-          <span class="material-icons" aria-hidden="true">keyboard_arrow_right</span>
+          <AppIcon name="keyboard_arrow_right" />
         </NuxtLink>
       </nav>
     </main>
@@ -91,7 +92,7 @@ const linkToPage = page => questionPagePath(subject, sectionId, page)
   background: rgb(0 0 0 / 10%);
 }
 
-.sections .material-icons {
+.sections .app-icon {
   flex: none;
 }
 </style>

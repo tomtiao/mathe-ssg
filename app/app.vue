@@ -7,18 +7,16 @@
       <br>Designed by
       <a href="https://github.com/eleflea">Eleflea</a>
       , made with
-      <span class="material-icons heart" aria-hidden="true">favorite</span>
+      <AppIcon name="favorite" class="heart" />
     </footer>
   </div>
 </template>
 
 <script setup>
-import fallbackTrees from '../trees.json'
-
 const config = useRuntimeConfig()
-await useAsyncData('question-catalog', () => config.public.hasQuestionBank
+await useAsyncData('question-catalog', async () => config.public.hasQuestionBank
   ? $fetch('/question-data/catalog.json')
-  : Promise.resolve({ trees: fallbackTrees, update: 0 }))
+  : { trees: (await import('../trees.json')).default, update: 0 })
 
 const { initialize } = usePracticeOptions()
 onMounted(initialize)

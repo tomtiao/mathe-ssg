@@ -19,7 +19,7 @@
         <ul style="margin-top: 0.5rem">
           <li>
             点击左上角的
-            <span class="material-icons" aria-hidden="true">menu</span>选择题库
+            <AppIcon name="menu" />选择题库
           </li>
           <li>可以通过左右拖拽查看过长的图片</li>
           <li>直接点击选项图片可以得知其是否正确</li>

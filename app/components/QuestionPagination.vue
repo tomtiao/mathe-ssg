@@ -1,10 +1,10 @@
 <template>
   <nav v-if="totalPages > 1" class="pagination" aria-label="题目分页">
     <NuxtLink v-if="current > 1" class="arrow" :to="linkToPage(current - 1)" rel="prev" aria-label="上一页">
-      <span class="material-icons" aria-hidden="true">chevron_left</span>
+      <AppIcon name="chevron_left" />
     </NuxtLink>
     <button v-else class="arrow" type="button" disabled aria-label="上一页">
-      <span class="material-icons" aria-hidden="true">chevron_left</span>
+      <AppIcon name="chevron_left" />
     </button>
 
     <ul>
@@ -12,17 +12,17 @@
         <span v-if="!item.jump && item.page === current" class="page" aria-current="page">{{ item.page }}</span>
         <NuxtLink v-else class="page" :to="linkToPage(item.page)"
           :aria-label="item.jump ? `跳到第 ${item.page} 页` : `第 ${item.page} 页`">
-          <span v-if="item.jump" class="material-icons" aria-hidden="true">more_horiz</span>
+          <AppIcon v-if="item.jump" name="more_horiz" />
           <template v-else>{{ item.page }}</template>
         </NuxtLink>
       </li>
     </ul>
 
     <NuxtLink v-if="current < totalPages" class="arrow" :to="linkToPage(current + 1)" rel="next" aria-label="下一页">
-      <span class="material-icons" aria-hidden="true">chevron_right</span>
+      <AppIcon name="chevron_right" />
     </NuxtLink>
     <button v-else class="arrow" type="button" disabled aria-label="下一页">
-      <span class="material-icons" aria-hidden="true">chevron_right</span>
+      <AppIcon name="chevron_right" />
     </button>
   </nav>
 </template>
@@ -97,7 +97,7 @@ ul {
   padding: 0;
 }
 
-.material-icons {
+.app-icon {
   font-size: 20px;
 }
 
