@@ -1,7 +1,7 @@
 <template>
   <button type="button" class="crash-container">
-    <span>查看解析</span>
-    <span class="crash" :style="{'clip-path': shape}" />
+    <span class="crash-label">查看解析</span>
+    <span class="crash" :style="{'clip-path': shape}" aria-hidden="true" />
   </button>
 </template>
 
@@ -39,11 +39,16 @@ export default {
   width: 100%;
   padding: 0;
   border: 0;
-  background: white;
+  background: transparent;
   color: inherit;
   font: inherit;
   cursor: pointer;
   filter: drop-shadow(0px 2px 1px rgba(0, 0, 0, 0.1));
+}
+
+.crash-label {
+  display: block;
+  background: white;
 }
 
 .crash {

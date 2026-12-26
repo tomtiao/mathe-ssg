@@ -60,17 +60,21 @@ function toggleExplanation () {
 .badge {
   display: inline-flex;
   align-items: center;
-  min-height: 1.4rem;
-  padding: 0.15rem 0.5rem;
+  min-height: 18px;
+  padding: 0 6px;
   color: white;
-  background: #7b1fa2;
-  font-size: 0.85rem;
-  border-radius: 0.75rem;
+  background: #2196f3;
+  font-family: Avenir, Helvetica, Arial, sans-serif;
+  font-size: 12px;
+  line-height: 18px;
+  border-radius: 3px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-.badge.Easy { background: #2e7d32; }
-.badge.Averge { background: #ac5700; }
-.badge.Hard { background: #c62828; }
+.badge.Easy { background: #4caf50; }
+.badge.Averge { background: #ff9800; }
+.badge.Hard { background: #f44336; }
 
 .hide-explanation {
   width: 100%;

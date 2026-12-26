@@ -30,13 +30,7 @@
           <a href="https://www.google.com/chrome/">Chrome</a>访问本站。
         </p>
         <hr>
-        <p>
-          祝大家学有所成，来点个赞吧~
-          <br>
-        </p>
-        <button type="button" class="star" aria-label="点赞" @click="postStar">
-          <span class="material-icons" aria-hidden="true">star</span> {{ star }}
-        </button>
+        <p>祝大家学有所成！</p>
       </div>
     </main>
   </div>
@@ -46,47 +40,14 @@
 useHead({ title: '主页 - 扶朕起来朕还能学' })
 
 const { data: catalog } = useNuxtData('question-catalog')
-const endpoint = useRuntimeConfig().public.starApi
-const star = ref(0)
 const update = computed(() => catalog.value?.update
   ? new Date(catalog.value.update).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
   : '')
-
-async function loadStar (options) {
-  try {
-    const response = await $fetch(endpoint, options)
-    if (response.code === 0) { star.value = response.data }
-  } catch {
-    // The external counter is independent of access to the question bank.
-  }
-}
-
-function postStar () {
-  return loadStar({
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: '_=' + Date.now()
-  })
-}
-
-onMounted(() => loadStar())
 </script>
 
 <style scoped>
 time {
-  color: #ac5700;
-}
-
-.star {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  margin: 0.5rem auto;
-  padding: 0.35rem 0.65rem;
-  border: 0;
-  border-radius: 4px;
-  color: #6a1b9a;
-  background: #f3e8f6;
+  color: darkorange;
 }
 
 .home-container {

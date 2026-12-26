@@ -22,8 +22,7 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     public: {
-      hasQuestionBank: Boolean(bank),
-      starApi: 'https://api.neumathe.xyz:8181/api/star'
+      hasQuestionBank: Boolean(bank)
     }
   },
   nitro: {

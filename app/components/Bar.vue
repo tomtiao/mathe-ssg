@@ -94,7 +94,14 @@ onUnmounted(() => window.removeEventListener('scroll', handleScroll))
   text-overflow: ellipsis;
   white-space: nowrap;
   padding-left: 8px;
-  font-size: 1.15rem;
+  font-size: 20px;
+  line-height: var(--toolbar-height);
+}
+
+@media (min-width: 600px) {
+  .title {
+    font-size: 24px;
+  }
 }
 
 .drawer {
@@ -108,10 +115,44 @@ onUnmounted(() => window.removeEventListener('scroll', handleScroll))
   color: inherit;
   background: white;
   text-align: left;
+  transform: translateX(-100%);
+  transition:
+    transform 240ms ease-in-out,
+    display 240ms allow-discrete,
+    overlay 240ms allow-discrete;
+}
+
+.drawer[open] {
+  transform: translateX(0);
 }
 
 .drawer::backdrop {
   background: #0006;
+  opacity: 0;
+  transition:
+    opacity 240ms ease-in-out,
+    display 240ms allow-discrete,
+    overlay 240ms allow-discrete;
+}
+
+.drawer[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .drawer[open] {
+    transform: translateX(-100%);
+  }
+
+  .drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer, .drawer::backdrop {
+    transition: none;
+  }
 }
 
 .navigation {

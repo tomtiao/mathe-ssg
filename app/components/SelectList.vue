@@ -1,10 +1,16 @@
 <template>
   <div class="select-list">
-    <details v-for="chapter in chapters" :key="chapter.id" name="chapters">
-      <summary>{{ chapter.text }}</summary>
+    <AccordionSection
+      v-for="chapter in chapters"
+      :key="chapter.id"
+      class="chapter"
+      :title="chapter.text"
+      :expanded="expandedChapter === chapter.id"
+      @toggle="expandedChapter = expandedChapter === chapter.id ? null : chapter.id"
+    >
       <LinkItem v-for="section in chapter.children" :key="section.id"
         :to="questionPagePath(subject, section.id)" :title="section.text" />
-    </details>
+    </AccordionSection>
   </div>
 </template>
 
@@ -15,6 +21,8 @@ defineProps({
   chapters: { type: Array, required: true },
   subject: { type: String, required: true }
 })
+
+const expandedChapter = ref(null)
 </script>
 
 <style scoped>
@@ -22,16 +30,7 @@ defineProps({
   text-align: left;
 }
 
-details {
-  border-bottom: 1px solid #ded9e1;
-}
-
-summary {
-  padding: 0.85rem 1rem;
-  cursor: pointer;
-}
-
-details .link-item {
+.chapter .link-item {
   padding-left: 2rem;
 }
 </style>
