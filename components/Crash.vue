@@ -1,7 +1,8 @@
 <template>
-  <div class="crash-container">
-    <div class="crash" :style="{'clip-path': shape}" />
-  </div>
+  <button type="button" class="crash-container">
+    <span>查看解析</span>
+    <span class="crash" :style="{'clip-path': shape}" />
+  </button>
 </template>
 
 <script>
@@ -34,11 +35,19 @@ export default {
 
 <style scoped>
 .crash-container {
+  display: block;
   width: 100%;
+  padding: 0;
+  border: 0;
+  background: white;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
   filter: drop-shadow(0px 2px 1px rgba(0, 0, 0, 0.1));
 }
 
 .crash {
+  display: block;
   box-shadow: 0 2px 1px -1px rgba(0, 0, 0, 0.2), 0 1px 1px 0 rgba(0, 0, 0, 0.14),
     0 1px 3px 0 rgba(0, 0, 0, 0.12);
   background: white;

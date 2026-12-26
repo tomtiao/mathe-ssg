@@ -37,6 +37,7 @@
         class="question"
         :name="tid"
         :no="(current - 1) * 5 + key + 1"
+        :eager-stem="key === 0"
         @fetch-over="onFetchOver"
       />
       <mu-flex direction="column" justify-content="center" align-items="center">

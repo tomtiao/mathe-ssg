@@ -1,10 +1,42 @@
 const { spawn } = require('node:child_process')
+const { createHash } = require('node:crypto')
 const { once } = require('node:events')
-const { readFileSync } = require('node:fs')
+const { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs')
 const { createServer } = require('node:http')
+const { tmpdir } = require('node:os')
+const { dirname, join } = require('node:path')
 const { DatabaseSync } = require('node:sqlite')
 
 const IMAGE_COLUMNS = ['img0', 'img1', 'img2', 'img3', 'img4', 'img5']
+const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex')
+const JPEG_SIGNATURE = Buffer.from('ffd8ff', 'hex')
+const IMAGE_DIRECTORY = 'question-images'
+
+function exportImage (blob, directory, exported) {
+  if (!blob?.length) { return null }
+  const bytes = Buffer.from(blob)
+  let extension
+  if (bytes.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) {
+    extension = 'png'
+  } else if (bytes.subarray(0, JPEG_SIGNATURE.length).equals(JPEG_SIGNATURE)) {
+    extension = 'jpg'
+  } else if (bytes.subarray(0, 6).toString() === '<html>' && bytes.includes('<title>404 Not Found</title>')) {
+    return null
+  } else {
+    throw new Error('Unsupported question image format')
+  }
+
+  const digest = createHash('sha256').update(bytes).digest('hex')
+  const filename = `${digest}.${extension}`
+  const prefix = digest.slice(0, 2)
+  if (!exported.has(filename)) {
+    const path = join(directory, prefix, filename)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, bytes)
+    exported.add(filename)
+  }
+  return `/${IMAGE_DIRECTORY}/${prefix}/${filename}`
+}
 
 async function generate (databasePath, catalogPath) {
   const catalog = JSON.parse(readFileSync(catalogPath, 'utf8'))
@@ -14,6 +46,7 @@ async function generate (databasePath, catalogPath) {
 
   const database = new DatabaseSync(databasePath, { readOnly: true })
   let server
+  let imageDirectory
   let requestError
   try {
     const questionsBySection = new Map()
@@ -37,6 +70,9 @@ async function generate (databasePath, catalogPath) {
     const findQuestion = database.prepare(
       'SELECT tk, diff, answer, img0, img1, img2, img3, img4, img5 FROM question WHERE id = ?'
     )
+    imageDirectory = mkdtempSync(join(tmpdir(), 'mathe-question-images-'))
+    const exported = new Set()
+    const missingImages = new Set()
 
     server = createServer((request, response) => {
       const { pathname, searchParams } = new URL(request.url, 'http://localhost')
@@ -57,11 +93,13 @@ async function generate (databasePath, catalogPath) {
           if (!questionIds.has(name)) {
             throw new Error(`Question not found: ${name}`)
           }
-          const question = findQuestion.get(questionIds.get(name))
-          for (const column of IMAGE_COLUMNS) {
-            question[column] = Buffer.from(question[column]).toString('base64')
-          }
-          response.end(JSON.stringify({ code: 0, data: question }))
+          const { tk, diff, answer, ...blobs } = findQuestion.get(questionIds.get(name))
+          const images = IMAGE_COLUMNS.map((column) => {
+            const image = exportImage(blobs[column], imageDirectory, exported)
+            if (!image) { missingImages.add(`${name}/${column}`) }
+            return image
+          })
+          response.end(JSON.stringify({ code: 0, data: { tk, diff, answer, images } }))
         } else {
           response.writeHead(404).end()
         }
@@ -90,9 +128,17 @@ async function generate (databasePath, catalogPath) {
     if (code !== 0) {
       throw new Error(`Nuxt generation failed (${signal || code})`)
     }
+    cpSync(imageDirectory, join('dist', IMAGE_DIRECTORY), { recursive: true })
+    process.stdout.write(`Exported ${exported.size} unique question images.\n`)
+    if (missingImages.size) {
+      process.stdout.write(`Question images missing in the source: ${missingImages.size}.\n`)
+    }
   } finally {
     server?.close()
     database.close()
+    if (imageDirectory) {
+      rmSync(imageDirectory, { recursive: true, force: true })
+    }
   }
 }
 

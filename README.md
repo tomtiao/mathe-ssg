@@ -32,8 +32,10 @@ yarn generate:sqlite /path/to/mathe.db /path/to/clist.json
 ```
 
 The command reads the SQLite database in read-only mode and writes the site to
-`dist/`. The temporary question API runs on loopback during generation. GitHub
-Pages can serve the generated pages and question payloads as static files.
+`dist/`. The temporary question API runs on loopback during generation.
+Question pages and payloads reference deduplicated PNG and JPEG files in
+`dist/question-images/`. Deploy the entire `dist/` directory so the pages and
+their images are available together.
 
 ## Special Directories
 

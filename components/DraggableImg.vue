@@ -16,7 +16,8 @@
       @lostpointercapture="endDrag"
     >
       <div class="image-wrapper" :class="color">
-        <img :src="src" draggable="false">
+        <img v-if="src" :src="src" :alt="alt" :loading="loading" draggable="false">
+        <span v-else class="missing-image">{{ alt }}图片缺失</span>
       </div>
     </div>
   </div>
@@ -25,7 +26,15 @@
 <script>
 export default {
   name: 'DraggableImg',
-  props: ['src', 'isAnswer', 'pointer', 'imgScale', 'green'],
+  props: {
+    src: { type: String, default: null },
+    alt: { type: String, required: true },
+    loading: { type: String, default: 'lazy' },
+    isAnswer: { type: Number, required: true },
+    pointer: Boolean,
+    imgScale: { type: Number, default: 1 },
+    green: Boolean
+  },
   data () {
     return {
       status: -1,
@@ -129,6 +138,11 @@ img {
   mix-blend-mode: multiply;
   margin: 0 auto;
   user-select: none;
+}
+
+.missing-image {
+  margin: 0 auto;
+  padding: 0.5rem;
 }
 
 .image-scroll {

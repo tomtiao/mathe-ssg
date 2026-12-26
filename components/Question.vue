@@ -9,6 +9,8 @@
         v-for="(o, key) in imgs.slice(0,5)"
         :key="key"
         :src="o.src"
+        :alt="key === 0 ? '题干' : '选项 ' + 'ABCD'[key - 1]"
+        :loading="eagerStem && key === 0 ? 'eager' : 'lazy'"
         :is-answer="o.isAnswer"
         :img-scale="options.imgScale"
         :green="options.markAnswer && o.isAnswer === 1"
@@ -16,7 +18,9 @@
       <DraggableImg
         v-if="options.showAnswer"
         class="no-divider"
-        :src="imgs.length && imgs[5].src"
+        :src="imgs[5].src"
+        alt="解析"
+        loading="lazy"
         :is-answer="-1"
         :img-scale="options.imgScale"
         :pointer="true"
@@ -54,7 +58,11 @@ export default {
     DraggableImg,
     Crash
   },
-  props: ['name', 'no'],
+  props: {
+    name: { type: String, required: true },
+    no: { type: Number, required: true },
+    eagerStem: Boolean
+  },
   data () {
     return {
       tk: '',
@@ -69,31 +77,23 @@ export default {
   },
   async fetch () {
     this.imgs.length = 0
-    const imgs = []
     try {
       const url = this.$config.matheContentApiUrl || this.$store.state.API_LOCAL_BASE_URL
       const d = await fetchJson(`${url}api/question`, {
         params: { name: this.name }
       })
       if (d.code === 0) {
-        for (const k of ['tk', 'diff']) {
-          this[k] = d.data[k]
-        }
-        {
-          const concatBase64 = base64 => `data:image/png;base64,${base64}`
-          const range = function* ({ start = 0, end }) { while (start < end) { yield start++ } }
-          for (const i of range({ end: 6 })) {
-            imgs.push({
-              src: concatBase64(d.data[`img${i}`]),
-              isAnswer: 0
-            })
-          }
-        }
-        imgs[0].isAnswer = -1
-        imgs[5].isAnswer = -1
-        // set question answer
-        imgs[d.data.answer].isAnswer = 1
-        // shuffle options
+        const { tk, diff, answer, images } = d.data
+        this.tk = tk
+        this.diff = diff
+        const sources = images || Array.from({ length: 6 }, (_, index) => {
+          const base64 = d.data[`img${index}`]
+          return base64 ? `data:image/png;base64,${base64}` : null
+        })
+        const imgs = sources.map((src, index) => ({
+          src,
+          isAnswer: index === 0 || index === 5 ? -1 : Number(index === Number(answer))
+        }))
         imgs.splice(1, 4, ...shuffle(imgs.slice(1, 5)))
         this.imgs = imgs
       } else {
