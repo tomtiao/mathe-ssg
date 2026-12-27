@@ -10,7 +10,54 @@ import { questionPagePath, subjectCodes } from '../shared/question-bank.mjs'
 const IMAGE_COLUMNS = ['img0', 'img1', 'img2', 'img3', 'img4', 'img5']
 const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex')
 const JPEG_SIGNATURE = Buffer.from('ffd8ff', 'hex')
+const RIFF_SIGNATURE = Buffer.from('RIFF')
+const WEBP_SIGNATURE = Buffer.from('WEBP')
 const IMAGE_DIRECTORY = 'question-images'
+
+function readImageDimensions (bytes, extension) {
+  if (extension === 'png') {
+    if (bytes.length >= 24) {
+      return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }
+    }
+    return null
+  }
+  if (extension === 'webp') {
+    if (bytes.length < 25) { return null }
+    const chunk = bytes.subarray(12, 16).toString('ascii')
+    if (chunk === 'VP8L' && bytes[20] === 0x2f) {
+      const bits = bytes.readUInt32LE(21)
+      return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 }
+    }
+    if (chunk === 'VP8X' && bytes.length >= 30) {
+      return { width: 1 + bytes.readUIntLE(24, 3), height: 1 + bytes.readUIntLE(27, 3) }
+    }
+    if (chunk === 'VP8 ' && bytes.length >= 30 && bytes[23] === 0x9d && bytes[24] === 0x01 && bytes[25] === 0x2a) {
+      return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff }
+    }
+    return null
+  }
+  let offset = 2
+  while (offset + 4 <= bytes.length) {
+    if (bytes[offset] !== 0xff) { break }
+    while (offset < bytes.length && bytes[offset] === 0xff) { offset++ }
+    if (offset >= bytes.length) { break }
+    const marker = bytes[offset++]
+    if (marker === 0xd9 || marker === 0xda) { break }
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { continue }
+    if (offset + 2 > bytes.length) { break }
+    const length = bytes.readUInt16BE(offset)
+    if (length < 2 || offset + length > bytes.length) { break }
+    const isSof = (marker >= 0xc0 && marker <= 0xc3) ||
+      (marker >= 0xc5 && marker <= 0xc7) ||
+      (marker >= 0xc9 && marker <= 0xcb) ||
+      (marker >= 0xcd && marker <= 0xcf)
+    if (isSof && length >= 7) {
+      return { width: bytes.readUInt16BE(offset + 5), height: bytes.readUInt16BE(offset + 3) }
+    }
+    offset += length
+  }
+  return null
+}
 
 function exportImage (blob, directory, exported) {
   if (!blob?.length) { return null }
@@ -20,6 +67,12 @@ function exportImage (blob, directory, exported) {
     extension = 'png'
   } else if (bytes.subarray(0, JPEG_SIGNATURE.length).equals(JPEG_SIGNATURE)) {
     extension = 'jpg'
+  } else if (
+    bytes.length >= 12 &&
+    bytes.subarray(0, 4).equals(RIFF_SIGNATURE) &&
+    bytes.subarray(8, 12).equals(WEBP_SIGNATURE)
+  ) {
+    extension = 'webp'
   } else if (bytes.subarray(0, 6).toString() === '<html>' && bytes.includes('<title>404 Not Found</title>')) {
     return null
   } else {
@@ -28,14 +81,15 @@ function exportImage (blob, directory, exported) {
 
   const digest = createHash('sha256').update(bytes).digest('hex')
   const filename = `${digest}.${extension}`
-  const prefix = digest.slice(0, 2)
   if (!exported.has(filename)) {
+    const prefix = digest.slice(0, 2)
     const path = join(directory, prefix, filename)
     mkdirSync(dirname(path), { recursive: true })
     writeFileSync(path, bytes)
-    exported.add(filename)
+    const dims = readImageDimensions(bytes, extension)
+    exported.set(filename, { src: `/${IMAGE_DIRECTORY}/${prefix}/${filename}`, ...(dims ?? {}) })
   }
-  return `/${IMAGE_DIRECTORY}/${prefix}/${filename}`
+  return exported.get(filename)
 }
 
 const PAGE_SIZE = 5
@@ -62,7 +116,7 @@ function exportQuestionBank (databasePath, catalogPath, directory) {
     }
   }
 
-  const exported = new Set()
+  const exported = new Map()
   let missingImages = 0
   let questionCount = 0
   const dataDirectory = join(directory, 'data')
@@ -81,7 +135,11 @@ function exportQuestionBank (databasePath, catalogPath, directory) {
         if (!image) { missingImages++ }
         return image
       })
-      const options = images.slice(1, 5).map((src, index) => ({ src, correct: index + 1 === Number(answer) }))
+      const options = images.slice(1, 5).map((image, index) => ({
+        src: image?.src ?? null,
+        ...(image?.width ? { width: image.width, height: image.height } : {}),
+        correct: index + 1 === Number(answer)
+      }))
       if (!options.some(option => option.correct)) { throw new Error(`Invalid answer for question ${id}`) }
       // Preserve shuffled options while keeping prerendered and hydrated order identical.
       const order = createHash('sha256').update(id).digest()

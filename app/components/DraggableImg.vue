@@ -15,7 +15,17 @@
       @lostpointercapture="endDrag"
     >
       <div class="image-wrapper" :class="color" :style="{ zoom: imgScale }">
-        <img v-if="src" :src="src" :alt="alt" :loading="loading" draggable="false">
+        <img
+          v-if="src"
+          :src="src"
+          :alt="alt"
+          :width="width"
+          :height="height"
+          :loading="loading"
+          :fetchpriority="fetchpriority"
+          :decoding="fetchpriority === 'high' ? 'sync' : 'async'"
+          draggable="false"
+        >
         <span v-else class="missing-image">{{ alt }}图片缺失</span>
       </div>
     </div>
@@ -28,7 +38,10 @@ export default {
   props: {
     src: { type: String, default: null },
     alt: { type: String, required: true },
+    width: { type: Number, default: undefined },
+    height: { type: Number, default: undefined },
     loading: { type: String, default: 'lazy' },
+    fetchpriority: { type: String, default: undefined },
     isAnswer: { type: Number, required: true },
     pointer: Boolean,
     imgScale: { type: Number, default: 1 },
@@ -134,8 +147,6 @@ export default {
 
 img {
   flex-shrink: 0;
-  width: initial;
-  height: initial;
   mix-blend-mode: multiply;
   margin: 0 auto;
   user-select: none;

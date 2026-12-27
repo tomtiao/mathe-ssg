@@ -1,6 +1,6 @@
 <template>
   <NuxtLink :to="to" class="link-item">
-    <span v-if="icon" class="material-icons" aria-hidden="true">{{ icon }}</span>
+    <AppIcon v-if="icon" :name="icon" />
     <span>{{ title }}</span>
   </NuxtLink>
 </template>

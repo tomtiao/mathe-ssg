@@ -7,15 +7,20 @@ const routes = bank ? JSON.parse(readFileSync(join(bank, 'routes.json'), 'utf8')
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
+  features: { inlineStyles: true },
+  experimental: { appManifest: false },
   css: ['~/assets/main.css'],
   app: {
     head: {
       htmlAttrs: { lang: 'zh-CN' },
       title: '扶朕起来朕还能学',
-      meta: [{ name: 'format-detection', content: 'telephone=no' }],
+      meta: [
+        { name: 'format-detection', content: 'telephone=no' },
+        { name: 'description', content: '东北大学数学机试题库静态练习站，包含高等数学、概率统计、线性代数与复变函数。' }
+      ],
       link: [
         { rel: 'icon', href: '/favicon.ico' },
-        { rel: 'stylesheet', href: '/material-icons/material-icons.css' },
+        { rel: 'apple-touch-icon', href: '/icons/icon-192.png' },
         { rel: 'manifest', href: '/manifest.webmanifest' }
       ]
     }

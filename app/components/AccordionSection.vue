@@ -8,7 +8,7 @@
       @click="$emit('toggle')"
     >
       <span>{{ title }}</span>
-      <span class="material-icons accordion-arrow" aria-hidden="true">keyboard_arrow_down</span>
+      <AppIcon name="keyboard_arrow_down" class="accordion-arrow" />
     </button>
     <div :id="panelId" class="accordion-panel" :inert="!expanded">
       <div class="accordion-content">

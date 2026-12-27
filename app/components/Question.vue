@@ -5,14 +5,40 @@
         <span class="badge">#{{ no }}</span>
         <span class="badge" :class="question.diff">{{ question.diff }}</span>
       </div>
-      <DraggableImg :src="question.stem" alt="题干" :loading="eagerStem ? 'eager' : 'lazy'"
-        :is-answer="-1" :img-scale="options.imgScale" />
-      <DraggableImg v-for="(option, index) in question.options" :key="index"
-        :src="option.src" :alt="'选项 ' + 'ABCD'[index]" :is-answer="Number(option.correct)"
-        :img-scale="options.imgScale" :green="options.markAnswer && option.correct" />
-      <DraggableImg v-if="showExplanation" class="explanation"
-        :src="question.explanation" alt="解析" :is-answer="-1"
-        :img-scale="options.imgScale" pointer @click="toggleExplanation" />
+      <DraggableImg
+        :src="stem.src"
+        :width="stem.width"
+        :height="stem.height"
+        alt="题干"
+        :loading="eagerStem ? 'eager' : 'lazy'"
+        :fetchpriority="highPriorityStem ? 'high' : undefined"
+        :is-answer="-1"
+        :img-scale="options.imgScale"
+      />
+      <DraggableImg
+        v-for="(option, index) in question.options"
+        :key="index"
+        :src="option.src"
+        :width="option.width"
+        :height="option.height"
+        :alt="'选项 ' + 'ABCD'[index]"
+        :loading="eagerOptions ? 'eager' : 'lazy'"
+        :is-answer="Number(option.correct)"
+        :img-scale="options.imgScale"
+        :green="options.markAnswer && option.correct"
+      />
+      <DraggableImg
+        v-if="showExplanation"
+        class="explanation"
+        :src="explanation.src"
+        :width="explanation.width"
+        :height="explanation.height"
+        alt="解析"
+        :is-answer="-1"
+        :img-scale="options.imgScale"
+        pointer
+        @click="toggleExplanation"
+      />
     </div>
     <Crash v-if="!showExplanation" @click="toggleExplanation" />
     <button v-else class="hide-explanation" type="button" @click="toggleExplanation">收起解析</button>
@@ -20,11 +46,17 @@
 </template>
 
 <script setup>
-defineProps({
+const props = defineProps({
   question: { type: Object, required: true },
   no: { type: Number, required: true },
-  eagerStem: Boolean
+  eagerStem: Boolean,
+  eagerOptions: Boolean,
+  highPriorityStem: Boolean
 })
+
+const imageMeta = value => (typeof value === 'string' ? { src: value } : (value ?? {}))
+const stem = computed(() => imageMeta(props.question.stem))
+const explanation = computed(() => imageMeta(props.question.explanation))
 
 const { options } = usePracticeOptions()
 const override = ref(null)

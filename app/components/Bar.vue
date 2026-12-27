@@ -2,10 +2,10 @@
   <div id="bar">
     <header v-show="visible" class="toolbar">
       <button type="button" aria-label="打开菜单" aria-haspopup="dialog" @click="drawer.showModal()">
-        <span class="material-icons" aria-hidden="true">menu</span>
+        <AppIcon name="menu" />
       </button>
       <button type="button" aria-label="返回上一页" @click="router.back()">
-        <span class="material-icons" aria-hidden="true">undo</span>
+        <AppIcon name="undo" />
       </button>
       <span class="title">{{ title }}</span>
     </header>

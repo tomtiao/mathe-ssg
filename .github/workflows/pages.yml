@@ -50,10 +50,10 @@ jobs:
           mkdir -p "$data_dir"
           for file in mathe.db clist.json; do
             aws --no-cli-pager --region auto --endpoint-url "$R2_ENDPOINT" s3api get-object \
-              --bucket "$R2_BUCKET" --key "v1/$file" "$data_dir/$file" >/dev/null
+              --bucket "$R2_BUCKET" --key "v2/$file" "$data_dir/$file" >/dev/null
           done
           cd "$data_dir"
-          sha256sum --check "$GITHUB_WORKSPACE/site/.github/r2-question-bank-v1.sha256"
+          sha256sum --check "$GITHUB_WORKSPACE/site/.github/r2-question-bank-v2.sha256"
       - name: Set up Node.js
         if: inputs.source == 'r2'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
