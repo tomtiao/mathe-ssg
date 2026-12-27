@@ -4,7 +4,7 @@
     <NuxtPage />
     <footer class="footer">
       扶朕起来朕还能学 ©2016-2019
-      <br>Designed by
+      <br />Designed by
       <a href="https://github.com/eleflea">Eleflea</a>
       , made with
       <AppIcon name="favorite" class="heart" />
@@ -12,12 +12,20 @@
   </div>
 </template>
 
-<script setup>
-const config = useRuntimeConfig()
-await useAsyncData('question-catalog', async () => config.public.hasQuestionBank
-  ? $fetch('/question-data/catalog.json')
-  : { trees: (await import('../trees.json')).default, update: 0 })
+<script setup lang="ts">
+import type { CatalogData } from '#shared/types'
 
-const { initialize } = usePracticeOptions()
-onMounted(initialize)
+const config = useRuntimeConfig()
+await useAsyncData<CatalogData>('question-catalog', async () =>
+  config.public.hasQuestionBank
+    ? $fetch<CatalogData>('/question-data/catalog.json')
+    : { trees: [], update: 0 }
+)
+
+const { initialize: initOptions } = usePracticeOptions()
+const { initialize: initProgress } = usePracticeProgress()
+onMounted(() => {
+  initOptions()
+  initProgress()
+})
 </script>

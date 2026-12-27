@@ -1,71 +1,123 @@
 <template>
-  <nav v-if="totalPages > 1" class="pagination" aria-label="题目分页">
-    <NuxtLink v-if="current > 1" class="arrow" :to="linkToPage(current - 1)" rel="prev" aria-label="上一页">
-      <AppIcon name="chevron_left" />
-    </NuxtLink>
-    <button v-else class="arrow" type="button" disabled aria-label="上一页">
-      <AppIcon name="chevron_left" />
-    </button>
+  <nav v-if="totalPages > 1" class="pagination-wrap" aria-label="题目分页">
+    <div class="pagination">
+      <NuxtLink
+        v-if="current > 1"
+        class="arrow"
+        :to="linkToPage(current - 1)"
+        rel="prev"
+        aria-label="上一页"
+        title="上一页 (←)"
+      >
+        <AppIcon name="chevron_left" />
+      </NuxtLink>
+      <button v-else class="arrow" type="button" disabled aria-label="上一页">
+        <AppIcon name="chevron_left" />
+      </button>
 
-    <ul>
-      <li v-for="item in items" :key="item.jump || item.page">
-        <span v-if="!item.jump && item.page === current" class="page" aria-current="page">{{ item.page }}</span>
-        <NuxtLink v-else class="page" :to="linkToPage(item.page)"
-          :aria-label="item.jump ? `跳到第 ${item.page} 页` : `第 ${item.page} 页`">
-          <AppIcon v-if="item.jump" name="more_horiz" />
-          <template v-else>{{ item.page }}</template>
-        </NuxtLink>
-      </li>
-    </ul>
+      <ul>
+        <li
+          v-for="item in items"
+          :key="item.jump || item.page"
+          :class="{ 'hide-compact': item.compactHidden }"
+        >
+          <span v-if="!item.jump && item.page === current" class="page" aria-current="page">{{
+            item.page
+          }}</span>
+          <NuxtLink
+            v-else
+            class="page"
+            :to="linkToPage(item.page)"
+            :aria-label="item.jump ? `跳到第 ${item.page} 页` : `第 ${item.page} 页`"
+          >
+            <AppIcon v-if="item.jump" name="more_horiz" />
+            <template v-else>{{ item.page }}</template>
+          </NuxtLink>
+        </li>
+      </ul>
 
-    <NuxtLink v-if="current < totalPages" class="arrow" :to="linkToPage(current + 1)" rel="next" aria-label="下一页">
-      <AppIcon name="chevron_right" />
-    </NuxtLink>
-    <button v-else class="arrow" type="button" disabled aria-label="下一页">
-      <AppIcon name="chevron_right" />
-    </button>
+      <NuxtLink
+        v-if="current < totalPages"
+        class="arrow"
+        :to="linkToPage(current + 1)"
+        rel="next"
+        aria-label="下一页"
+        title="下一页 (→)"
+      >
+        <AppIcon name="chevron_right" />
+      </NuxtLink>
+      <button v-else class="arrow" type="button" disabled aria-label="下一页">
+        <AppIcon name="chevron_right" />
+      </button>
+    </div>
+    <p class="page-caption">第 {{ current }} / {{ totalPages }} 页</p>
   </nav>
 </template>
 
-<script setup>
-const props = defineProps({
-  current: { type: Number, required: true },
-  totalPages: { type: Number, required: true },
-  linkToPage: { type: Function, required: true }
-})
+<script setup lang="ts">
+interface PaginationItem {
+  page: number
+  jump?: 'back' | 'forward'
+  compactHidden: boolean
+}
+
+const props = defineProps<{
+  current: number
+  totalPages: number
+  linkToPage: (page: number) => string
+}>()
 
 const windowSize = 5
 
-const items = computed(() => {
+const items = computed<PaginationItem[]>(() => {
   const { current, totalPages } = props
   if (totalPages <= windowSize + 2) {
-    return Array.from({ length: totalPages }, (_, index) => ({ page: index + 1 }))
+    return Array.from({ length: totalPages }, (_, index) => {
+      const page = index + 1
+      return { page, compactHidden: false }
+    })
   }
 
   const start = Math.min(Math.max(2, current - 2), totalPages - windowSize)
-  const result = [{ page: 1 }]
+  const result: PaginationItem[] = [{ page: 1, compactHidden: false }]
   if (current - 1 >= windowSize - 1) {
-    result.push({ page: Math.max(1, current - windowSize), jump: 'back' })
+    result.push({ page: Math.max(1, current - windowSize), jump: 'back', compactHidden: false })
   }
-  result.push(...Array.from({ length: windowSize }, (_, index) => ({ page: start + index })))
+  for (let index = 0; index < windowSize; index++) {
+    const page = start + index
+    const distance = Math.abs(page - current)
+    result.push({
+      page,
+      compactHidden: distance >= 2 && page !== 1 && page !== totalPages
+    })
+  }
   if (totalPages - current >= windowSize - 1) {
-    result.push({ page: Math.min(totalPages, current + windowSize), jump: 'forward' })
+    result.push({
+      page: Math.min(totalPages, current + windowSize),
+      jump: 'forward',
+      compactHidden: false
+    })
   }
-  result.push({ page: totalPages })
+  result.push({ page: totalPages, compactHidden: false })
   return result
 })
 </script>
 
 <style scoped>
-.pagination, ul {
+.pagination-wrap {
+  margin: 1.25rem 0 0.75rem;
+}
+
+.pagination,
+ul {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 4px;
 }
 
 .pagination {
-  color: rgb(0 0 0 / 87%);
+  color: var(--text);
   font-size: 14px;
 }
 
@@ -75,25 +127,27 @@ ul {
   padding: 0;
 }
 
-.page, .arrow {
-  display: flex;
+.page,
+.arrow {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   color: inherit;
   background: transparent;
   border: 0;
   border-radius: 2px;
+  text-decoration: none;
 }
 
 .page {
-  min-width: 32px;
-  height: 32px;
+  min-width: 36px;
+  height: 36px;
   padding: 0 8px;
 }
 
 .arrow {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   padding: 0;
 }
 
@@ -101,32 +155,36 @@ ul {
   font-size: 20px;
 }
 
-[aria-current] {
-  color: white;
-  background: #2196f3;
+[aria-current='page'] {
+  color: #fff;
+  background: var(--blue);
 }
 
 a:hover {
-  background: rgb(0 0 0 / 10%);
-}
-
-a:active {
-  background: rgb(0 0 0 / 18%);
+  background: var(--surface-hover);
+  text-decoration: none;
 }
 
 button:disabled {
-  color: rgb(0 0 0 / 38%);
+  opacity: 0.38;
   cursor: default;
 }
 
-@media (max-width: 430px) {
-  .pagination, ul {
+.page-caption {
+  margin: 0.35rem 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .pagination,
+  ul {
     gap: 2px;
   }
 
-  .page {
-    min-width: 26px;
-    padding-inline: 3px;
+  .hide-compact {
+    display: none;
   }
 }
 </style>
