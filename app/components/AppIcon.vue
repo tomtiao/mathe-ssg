@@ -1,4 +1,4 @@
-<!-- Material Icons (Filled, 24x24), Apache-2.0. -->
+<!-- Material Icons (Filled, 24x24), Apache-2.0. See public/material-icons/LICENSE. -->
 <template>
   <svg
     class="app-icon"
