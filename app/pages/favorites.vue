@@ -20,9 +20,7 @@
           <template v-if="ready && bookmarks.length">
             共 {{ bookmarks.length }} 道题目，保存在当前浏览器本地。
           </template>
-          <template v-else>
-            点击题目右上角的星标即可收藏到这里。
-          </template>
+          <template v-else> 点击题目右上角的星标即可收藏到这里。 </template>
         </p>
 
         <div v-if="ready && availableSubjects.length > 1" class="filter-tabs">
@@ -63,8 +61,13 @@
       <div v-else class="list-wrap">
         <div v-for="entry in resolvedBookmarks" :key="entry.meta.id" class="bookmark-item">
           <div class="source-bar">
-            <span>{{ entry.meta.subject }} · {{ stripCountSuffix(entry.meta.sectionTitle) }} · 第 {{ entry.meta.page }} 页</span>
-            <NuxtLink :to="questionPagePath(entry.meta.subject, entry.meta.sectionId, entry.meta.page)">
+            <span
+              >{{ entry.meta.subject }} · {{ stripCountSuffix(entry.meta.sectionTitle) }} · 第
+              {{ entry.meta.page }} 页</span
+            >
+            <NuxtLink
+              :to="questionPagePath(entry.meta.subject, entry.meta.sectionId, entry.meta.page)"
+            >
               回到原节
             </NuxtLink>
           </div>
@@ -79,7 +82,9 @@
           />
           <div v-else class="missing-card shadow">
             <span>未能加载该题目数据（可能题库版本已更新）。</span>
-            <button type="button" class="remove-btn" @click="removeBookmark(entry.meta.id)">移除</button>
+            <button type="button" class="remove-btn" @click="removeBookmark(entry.meta.id)">
+              移除
+            </button>
           </div>
         </div>
       </div>
@@ -87,24 +92,25 @@
   </div>
 </template>
 
-<script setup>
-import { questionPagePath, subjectCodes } from '#shared/question-bank.mjs'
-import { stripCountSuffix } from '~/utils/catalog.js'
+<script setup lang="ts">
+import type { BookmarkEntry, CatalogData, QuestionPageData } from '#shared/types'
+import { questionPagePath, subjectCodes } from '#shared/question-bank'
+import { stripCountSuffix } from '~/utils/catalog'
 
 useHead({ title: '我的收藏 - 扶朕起来朕还能学' })
 
-const { data: catalog } = useNuxtData('question-catalog')
+const { data: catalog } = useNuxtData<CatalogData>('question-catalog')
 const { ready, bookmarks, removeBookmark, clearBookmarks } = usePracticeProgress()
 
 const lessons = computed(() => catalog.value?.trees ?? [])
 const selectedSubject = ref('全部')
 const confirmClear = ref(false)
 const loading = ref(false)
-const pageCache = ref({})
-let clearTimer = null
+const pageCache = ref<Record<string, QuestionPageData | null>>({})
+let clearTimer: ReturnType<typeof setTimeout> | undefined
 
 const availableSubjects = computed(() => {
-  const counts = new Map()
+  const counts = new Map<string, number>()
   for (const item of bookmarks.value) {
     counts.set(item.subject, (counts.get(item.subject) ?? 0) + 1)
   }
@@ -112,37 +118,53 @@ const availableSubjects = computed(() => {
 })
 
 const filteredBookmarks = computed(() => {
-  if (selectedSubject.value === '全部') { return bookmarks.value }
-  return bookmarks.value.filter(item => item.subject === selectedSubject.value)
+  if (selectedSubject.value === '全部') {
+    return bookmarks.value
+  }
+  return bookmarks.value.filter((item) => item.subject === selectedSubject.value)
 })
 
-function cacheKeyOf (item) {
+function cacheKeyOf(item: BookmarkEntry): string | null {
   const code = subjectCodes.get(item.subject)
   return code ? `${code}/${item.sectionId}/${item.page}` : null
 }
 
-const resolvedBookmarks = computed(() => filteredBookmarks.value.map((meta) => {
-  const key = cacheKeyOf(meta)
-  const data = key ? pageCache.value[key] : null
-  const question = data?.questions?.find(q => q.id === meta.id) ?? null
-  return { meta, question }
-}))
+const resolvedBookmarks = computed(() =>
+  filteredBookmarks.value.map((meta) => {
+    const key = cacheKeyOf(meta)
+    const data = key ? pageCache.value[key] : null
+    const question = data?.questions?.find((q) => q.id === meta.id) ?? null
+    return { meta, question }
+  })
+)
 
-async function loadNeededPages () {
-  if (!ready.value || !bookmarks.value.length) { return }
-  const keys = [...new Set(bookmarks.value.map(cacheKeyOf).filter(key => key && !(key in pageCache.value)))]
-  if (!keys.length) { return }
+async function loadNeededPages() {
+  if (!ready.value || !bookmarks.value.length) {
+    return
+  }
+  const keys = [
+    ...new Set(
+      bookmarks.value
+        .map(cacheKeyOf)
+        .filter((key): key is string => Boolean(key) && !(key! in pageCache.value))
+    )
+  ]
+  if (!keys.length) {
+    return
+  }
 
   loading.value = true
   try {
-    const entries = await Promise.all(keys.map(async (key) => {
-      try {
-        const data = await $fetch(`/question-data/${key}.json`)
-        return [key, data]
-      } catch {
-        return [key, null]
-      }
-    }))
+    const entries = await Promise.all(
+      keys.map(async (key): Promise<[string, QuestionPageData | null]> => {
+        try {
+          const data = await $fetch<QuestionPageData>(`/question-data/${key}.json`)
+          return [key, data]
+        } catch {
+          return [key, null]
+        }
+      })
+    )
     pageCache.value = {
       ...pageCache.value,
       ...Object.fromEntries(entries)
@@ -152,11 +174,13 @@ async function loadNeededPages () {
   }
 }
 
-function handleClearAll () {
+function handleClearAll() {
   if (!confirmClear.value) {
     confirmClear.value = true
     clearTimeout(clearTimer)
-    clearTimer = setTimeout(() => { confirmClear.value = false }, 4000)
+    clearTimer = setTimeout(() => {
+      confirmClear.value = false
+    }, 4000)
     return
   }
   clearTimeout(clearTimer)
@@ -166,14 +190,21 @@ function handleClearAll () {
 }
 
 watch(availableSubjects, (subjects) => {
-  if (selectedSubject.value !== '全部' && !subjects.some(item => item.name === selectedSubject.value)) {
+  if (
+    selectedSubject.value !== '全部' &&
+    !subjects.some((item) => item.name === selectedSubject.value)
+  ) {
     selectedSubject.value = '全部'
   }
 })
 
-watch([ready, bookmarks], () => {
-  loadNeededPages()
-}, { immediate: true })
+watch(
+  [ready, bookmarks],
+  () => {
+    loadNeededPages()
+  },
+  { immediate: true }
+)
 
 onBeforeUnmount(() => clearTimeout(clearTimer))
 </script>

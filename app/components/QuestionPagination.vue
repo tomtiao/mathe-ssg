@@ -21,7 +21,9 @@
           :key="item.jump || item.page"
           :class="{ 'hide-compact': item.compactHidden }"
         >
-          <span v-if="!item.jump && item.page === current" class="page" aria-current="page">{{ item.page }}</span>
+          <span v-if="!item.jump && item.page === current" class="page" aria-current="page">{{
+            item.page
+          }}</span>
           <NuxtLink
             v-else
             class="page"
@@ -52,16 +54,22 @@
   </nav>
 </template>
 
-<script setup>
-const props = defineProps({
-  current: { type: Number, required: true },
-  totalPages: { type: Number, required: true },
-  linkToPage: { type: Function, required: true }
-})
+<script setup lang="ts">
+interface PaginationItem {
+  page: number
+  jump?: 'back' | 'forward'
+  compactHidden: boolean
+}
+
+const props = defineProps<{
+  current: number
+  totalPages: number
+  linkToPage: (page: number) => string
+}>()
 
 const windowSize = 5
 
-const items = computed(() => {
+const items = computed<PaginationItem[]>(() => {
   const { current, totalPages } = props
   if (totalPages <= windowSize + 2) {
     return Array.from({ length: totalPages }, (_, index) => {
@@ -71,7 +79,7 @@ const items = computed(() => {
   }
 
   const start = Math.min(Math.max(2, current - 2), totalPages - windowSize)
-  const result = [{ page: 1, compactHidden: false }]
+  const result: PaginationItem[] = [{ page: 1, compactHidden: false }]
   if (current - 1 >= windowSize - 1) {
     result.push({ page: Math.max(1, current - windowSize), jump: 'back', compactHidden: false })
   }
@@ -84,7 +92,11 @@ const items = computed(() => {
     })
   }
   if (totalPages - current >= windowSize - 1) {
-    result.push({ page: Math.min(totalPages, current + windowSize), jump: 'forward', compactHidden: false })
+    result.push({
+      page: Math.min(totalPages, current + windowSize),
+      jump: 'forward',
+      compactHidden: false
+    })
   }
   result.push({ page: totalPages, compactHidden: false })
   return result
@@ -143,7 +155,7 @@ ul {
   font-size: 20px;
 }
 
-[aria-current="page"] {
+[aria-current='page'] {
   color: #fff;
   background: var(--blue);
 }

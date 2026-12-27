@@ -13,16 +13,20 @@
   </div>
 </template>
 
-<script setup>
-const props = defineProps({
-  error: { type: Object, default: () => ({}) }
+<script setup lang="ts">
+import type { NuxtError } from '#app'
+
+const props = withDefaults(defineProps<{ error?: Partial<NuxtError> }>(), {
+  error: () => ({})
 })
 
 const is404 = computed(() => props.error?.statusCode === 404)
 const heading = computed(() => (is404.value ? '找不到这个页面' : '页面加载出了点问题'))
-const description = computed(() => (is404.value
-  ? '可能链接地址有误，或者对应章节/题页不存在。'
-  : (props.error?.statusMessage || '请稍后重试，或先返回首页继续刷题。')))
+const description = computed(() =>
+  is404.value
+    ? '可能链接地址有误，或者对应章节/题页不存在。'
+    : props.error?.statusMessage || '请稍后重试，或先返回首页继续刷题。'
+)
 
 useHead({ title: computed(() => `${props.error?.statusCode || 500} - 扶朕起来朕还能学`) })
 
@@ -33,11 +37,11 @@ onMounted(() => {
   initProgress()
 })
 
-function goHome () {
+function goHome() {
   clearError({ redirect: '/' })
 }
 
-function goBack () {
+function goBack() {
   if (typeof window !== 'undefined' && window.history.length > 1) {
     clearError()
     window.history.back()

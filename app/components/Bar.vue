@@ -1,10 +1,22 @@
 <template>
   <div id="bar">
     <header class="toolbar" :class="{ 'toolbar-hidden': !visible }">
-      <button type="button" class="icon-btn" aria-label="打开菜单" aria-haspopup="dialog" @click="openMenu">
+      <button
+        type="button"
+        class="icon-btn"
+        aria-label="打开菜单"
+        aria-haspopup="dialog"
+        @click="openMenu"
+      >
         <AppIcon name="menu" />
       </button>
-      <button v-if="!hideBack" type="button" class="icon-btn" aria-label="返回上一页" @click="goBack">
+      <button
+        v-if="!hideBack"
+        type="button"
+        class="icon-btn"
+        aria-label="返回上一页"
+        @click="goBack"
+      >
         <AppIcon name="undo" />
       </button>
       <span class="title">{{ title }}</span>
@@ -21,14 +33,19 @@
     <dialog ref="drawer" class="drawer" aria-label="站点导航" @click.self="closeMenu">
       <div class="drawer-header">
         <span class="drawer-title">扶朕起来朕还能学</span>
-        <button type="button" class="icon-btn drawer-close" aria-label="关闭菜单" @click="closeMenu">
+        <button
+          type="button"
+          class="icon-btn drawer-close"
+          aria-label="关闭菜单"
+          @click="closeMenu"
+        >
           <AppIcon name="close" />
         </button>
       </div>
       <nav class="navigation" @click="closeOnLink">
         <slot>
           <LinkItem to="/" icon="home" title="主页" />
-          <hr>
+          <hr />
           <LinkItem
             v-for="lesson in lessons"
             :key="lesson.name"
@@ -36,7 +53,7 @@
             :icon="getSubjectMeta(lesson.name).icon"
             :title="lesson.name"
           />
-          <hr>
+          <hr />
         </slot>
         <LinkItem
           to="/favorites"
@@ -52,48 +69,70 @@
   </div>
 </template>
 
-<script setup>
-import { getSubjectMeta } from '~/utils/catalog.js'
+<script setup lang="ts">
+import type { CatalogData } from '#shared/types'
+import { getSubjectMeta } from '~/utils/catalog'
 
-const props = defineProps({
-  title: { type: String, default: '扶朕起来朕还能学' },
-  backTo: { type: String, default: '/' },
-  hideBack: Boolean
-})
+const props = withDefaults(
+  defineProps<{
+    title?: string
+    backTo?: string
+    hideBack?: boolean
+  }>(),
+  {
+    title: '扶朕起来朕还能学',
+    backTo: '/',
+    hideBack: false
+  }
+)
 
 const route = useRoute()
 const router = useRouter()
-const { data: catalog } = useNuxtData('question-catalog')
+const { data: catalog } = useNuxtData<CatalogData>('question-catalog')
 const { options, cycleTheme } = usePracticeOptions()
 const { ready, bookmarks } = usePracticeProgress()
 
-const FALLBACK_LESSONS = [
+const FALLBACK_LESSONS: ReadonlyArray<{ name: string }> = [
   { name: '高等数学' },
   { name: '概率统计' },
   { name: '线性代数' },
   { name: '复变函数' }
 ]
-const lessons = computed(() => (catalog.value?.trees?.length ? catalog.value.trees : FALLBACK_LESSONS))
-const drawer = ref(null)
+const lessons = computed(() =>
+  catalog.value?.trees?.length ? catalog.value.trees : FALLBACK_LESSONS
+)
+const drawer = ref<HTMLDialogElement | null>(null)
 const visible = ref(true)
 let lastScrollPosition = 0
 
-const bookmarkBadge = computed(() => (ready.value && bookmarks.value.length > 0 ? String(bookmarks.value.length) : ''))
+const bookmarkBadge = computed(() =>
+  ready.value && bookmarks.value.length > 0 ? String(bookmarks.value.length) : ''
+)
 
 const themeIcon = computed(() => {
-  if (options.value.theme === 'dark') { return 'dark_mode' }
-  if (options.value.theme === 'light') { return 'light_mode' }
+  if (options.value.theme === 'dark') {
+    return 'dark_mode'
+  }
+  if (options.value.theme === 'light') {
+    return 'light_mode'
+  }
   return 'brightness_auto'
 })
 
 const themeAriaLabel = computed(() => {
-  if (options.value.theme === 'dark') { return '当前：深色模式（点击切换）' }
-  if (options.value.theme === 'light') { return '当前：浅色模式（点击切换）' }
+  if (options.value.theme === 'dark') {
+    return '当前：深色模式（点击切换）'
+  }
+  if (options.value.theme === 'light') {
+    return '当前：浅色模式（点击切换）'
+  }
   return '当前：跟随系统主题（点击切换）'
 })
 
-async function openMenu () {
-  if (!drawer.value) { return }
+async function openMenu() {
+  if (!drawer.value) {
+    return
+  }
   visible.value = true
   drawer.value.classList.remove('no-transition')
   drawer.value.showModal()
@@ -102,18 +141,19 @@ async function openMenu () {
   active?.scrollIntoView({ block: 'center', behavior: 'instant' })
 }
 
-function closeMenu () {
+function closeMenu() {
   drawer.value?.close()
 }
 
-function closeOnLink (event) {
-  if (event.target.closest('a')) {
+function closeOnLink(event: MouseEvent) {
+  const target = event.target as Element | null
+  if (target?.closest('a')) {
     drawer.value?.classList.add('no-transition')
     closeMenu()
   }
 }
 
-function goBack () {
+function goBack() {
   if (typeof window !== 'undefined' && window.history.state?.back) {
     router.back()
   } else {
@@ -121,15 +161,18 @@ function goBack () {
   }
 }
 
-function handleScroll () {
+function handleScroll() {
   if (drawer.value?.open) {
     visible.value = true
     return
   }
   const position = window.scrollY
   const delta = position - lastScrollPosition
-  if (position < 120 || delta < -8) { visible.value = true }
-  else if (delta > 12) { visible.value = false }
+  if (position < 120 || delta < -8) {
+    visible.value = true
+  } else if (delta > 12) {
+    visible.value = false
+  }
   lastScrollPosition = position
 }
 

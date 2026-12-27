@@ -1,19 +1,31 @@
+import type {
+  CourseTree,
+  DifficultyInfo,
+  FlattenedSection,
+  SubjectMeta,
+  SubjectStats
+} from '#shared/types'
+
 const COUNT_PATTERN = /[（(]\s*(\d+)\s*题\s*[）)]\s*$/
 
-export function parseQuestionCount (text) {
-  if (typeof text !== 'string') { return null }
+export function parseQuestionCount(text: unknown): number | null {
+  if (typeof text !== 'string') {
+    return null
+  }
   const match = text.match(COUNT_PATTERN)
   return match ? Number(match[1]) : null
 }
 
-export function stripCountSuffix (text) {
-  if (typeof text !== 'string') { return '' }
+export function stripCountSuffix(text: unknown): string {
+  if (typeof text !== 'string') {
+    return ''
+  }
   return text.replace(COUNT_PATTERN, '').trim()
 }
 
-export function getSubjectStats (lesson) {
+export function getSubjectStats(lesson: CourseTree | undefined | null): SubjectStats {
   const chapters = lesson?.data ?? []
-  let chapterCount = chapters.length
+  const chapterCount = chapters.length
   let sectionCount = 0
   let questionCount = 0
 
@@ -25,7 +37,9 @@ export function getSubjectStats (lesson) {
       questionCount += chapterTotal
     } else {
       for (const section of children) {
-        questionCount += parseQuestionCount(section.text) ?? (typeof section.count === 'number' ? section.count : 0)
+        questionCount +=
+          parseQuestionCount(section.text) ??
+          (typeof section.count === 'number' ? section.count : 0)
       }
     }
   }
@@ -33,7 +47,7 @@ export function getSubjectStats (lesson) {
   return { chapterCount, sectionCount, questionCount }
 }
 
-export function getSubjectMeta (name) {
+export function getSubjectMeta(name: string): SubjectMeta {
   switch (name) {
     case '高等数学':
       return { icon: 'functions', desc: '极限、导数、积分、级数、微分方程', color: '#8e24aa' }
@@ -48,8 +62,8 @@ export function getSubjectMeta (name) {
   }
 }
 
-export function flattenCourseSections (course) {
-  const result = []
+export function flattenCourseSections(course: CourseTree | undefined | null): FlattenedSection[] {
+  const result: FlattenedSection[] = []
   for (const chapter of course?.data ?? []) {
     for (const section of chapter.children ?? []) {
       const parsed = parseQuestionCount(section.text)
@@ -66,7 +80,7 @@ export function flattenCourseSections (course) {
   return result
 }
 
-export function formatDifficulty (diff) {
+export function formatDifficulty(diff?: string | null): DifficultyInfo {
   switch (diff) {
     case 'Easy':
       return { label: '简单', level: 'easy' }

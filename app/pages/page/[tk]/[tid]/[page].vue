@@ -2,9 +2,13 @@
   <div>
     <Bar :title="cleanSectionTitle" :back-to="'/lesson/' + subject">
       <LinkItem to="/" icon="home" title="主页" />
-      <AccordionSection title="切换学科" :expanded="showCourses" @toggle="showCourses = !showCourses">
+      <AccordionSection
+        title="切换学科"
+        :expanded="showCourses"
+        @toggle="showCourses = !showCourses"
+      >
         <LinkItem
-          v-for="lesson in catalog.trees"
+          v-for="lesson in catalog?.trees ?? []"
           :key="lesson.name"
           :to="'/lesson/' + lesson.name"
           icon="book"
@@ -12,7 +16,7 @@
           :active="lesson.name === subject"
         />
       </AccordionSection>
-      <hr>
+      <hr />
       <div class="drawer-section-label">{{ cleanChapterTitle }}</div>
       <LinkItem
         v-for="item in sections"
@@ -23,7 +27,7 @@
         :active="item.id === sectionId"
         :muted="parseQuestionCount(item.text) === 0"
       />
-      <hr>
+      <hr />
     </Bar>
 
     <main class="app-container practice-main">
@@ -38,7 +42,8 @@
 
         <div class="strip-controls">
           <span class="stats-text">
-            已答 {{ answeredCount }}/{{ bankPage.questions.length }}<template v-if="answeredCount > 0">（对 {{ correctCount }}）</template>
+            已答 {{ answeredCount }}/{{ bankPage?.questions.length ?? 0
+            }}<template v-if="answeredCount > 0">（对 {{ correctCount }}）</template>
           </span>
           <span class="zoom-inline" role="group" aria-label="公式缩放">
             <button
@@ -47,7 +52,9 @@
               aria-label="缩小公式"
               :disabled="options.imgScale <= 0.5"
               @click="setImgScale(options.imgScale - 0.1)"
-            >−</button>
+            >
+              −
+            </button>
             <span class="zoom-value">{{ options.imgScale.toFixed(1) }}x</span>
             <button
               type="button"
@@ -55,7 +62,9 @@
               aria-label="放大公式"
               :disabled="options.imgScale >= 2"
               @click="setImgScale(options.imgScale + 0.1)"
-            >+</button>
+            >
+              +
+            </button>
           </span>
           <button type="button" class="strip-btn" @click="toggleAllExplanations">
             {{ allExpanded ? '收起全部解析' : '展开全部解析' }}
@@ -72,10 +81,10 @@
       </div>
 
       <Question
-        v-for="(question, qIndex) in bankPage.questions"
+        v-for="(question, qIndex) in bankPage?.questions ?? []"
         :key="question.id"
         :question="question"
-        :no="bankPage.offset + qIndex + 1"
+        :no="(bankPage?.offset ?? 0) + qIndex + 1"
         :subject="subject"
         :section-id="sectionId"
         :section-title="currentSection.text"
@@ -87,17 +96,27 @@
         :reset-signal="resetSignal"
         @status-change="onStatusChange"
       />
-      <p v-if="!bankPage.questions.length" class="empty">本小节暂无题目</p>
+      <p v-if="!bankPage?.questions.length" class="empty">本小节暂无题目</p>
 
-      <QuestionPagination :current="current" :total-pages="bankPage.totalPages" :link-to-page="linkToPage" />
+      <QuestionPagination
+        :current="current"
+        :total-pages="bankPage?.totalPages ?? 1"
+        :link-to-page="linkToPage"
+      />
 
       <nav v-if="previous || next" class="sections" aria-label="相邻小节">
         <NuxtLink v-if="previous" :to="questionPagePath(subject, previous.id, 1)">
           <AppIcon name="keyboard_arrow_left" />
-          <span>{{ previous.chapterId !== currentSection.chapterId ? '上一章：' : '' }}{{ previous.cleanTitle }}</span>
+          <span
+            >{{ previous.chapterId !== currentSection.chapterId ? '上一章：' : ''
+            }}{{ previous.cleanTitle }}</span
+          >
         </NuxtLink>
         <NuxtLink v-if="next" :to="questionPagePath(subject, next.id, 1)">
-          <span>{{ next.chapterId !== currentSection.chapterId ? '下一章：' : '' }}{{ next.cleanTitle }}</span>
+          <span
+            >{{ next.chapterId !== currentSection.chapterId ? '下一章：' : ''
+            }}{{ next.cleanTitle }}</span
+          >
           <AppIcon name="keyboard_arrow_right" />
         </NuxtLink>
       </nav>
@@ -116,37 +135,47 @@
   </div>
 </template>
 
-<script setup>
-import { questionPagePath, subjectCodes } from '#shared/question-bank.mjs'
-import { flattenCourseSections, parseQuestionCount, stripCountSuffix } from '~/utils/catalog.js'
+<script setup lang="ts">
+import type {
+  BulkExplanationCommand,
+  CatalogData,
+  FlattenedSection,
+  QuestionPageData,
+  QuestionStatusPayload
+} from '#shared/types'
+import { questionPagePath, subjectCodes } from '#shared/question-bank'
+import { flattenCourseSections, parseQuestionCount, stripCountSuffix } from '~/utils/catalog'
 
-definePageMeta({ key: route => route.path })
+definePageMeta({ key: (route) => route.path })
 
 const route = useRoute()
 const showCourses = ref(false)
-const { data: catalog } = useNuxtData('question-catalog')
+const { data: catalog } = useNuxtData<CatalogData>('question-catalog')
 const { options, initialize: initOptions, setImgScale } = usePracticeOptions()
 const { recordVisit, setExpandedChapter } = usePracticeProgress()
 
-const { tk: subject, tid: sectionId, page } = route.params
-const current = Number(String(page).replace(/\.html$/, ''))
-const course = catalog.value?.trees.find(lesson => lesson.name === subject)
+const subject = String(route.params.tk ?? '')
+const sectionId = String(route.params.tid ?? '')
+const current = Number(String(route.params.page ?? '').replace(/\.html$/, ''))
+const course = catalog.value?.trees.find((lesson) => lesson.name === subject)
 const allSections = flattenCourseSections(course)
-const currentIdx = allSections.findIndex(item => item.id === sectionId)
-if (currentIdx === -1 || !Number.isSafeInteger(current) || current < 1) {
+const currentIdx = allSections.findIndex((item) => item.id === sectionId)
+const matchedSection = allSections[currentIdx]
+if (currentIdx === -1 || !matchedSection || !Number.isSafeInteger(current) || current < 1) {
   throw createError({ statusCode: 404, statusMessage: 'Question page not found' })
 }
 
-const currentSection = allSections[currentIdx]
-const chapter = course?.data.find(item => item.id === currentSection.chapterId)
+const currentSection: FlattenedSection = matchedSection
+const chapter = course?.data.find((item) => item.id === currentSection.chapterId)
 const sections = chapter?.children ?? []
 const cleanSectionTitle = currentSection.cleanTitle
 const cleanChapterTitle = currentSection.cleanChapterTitle
 
-function findNeighbor (step) {
+function findNeighbor(step: -1 | 1): FlattenedSection | null {
   for (let i = currentIdx + step; i >= 0 && i < allSections.length; i += step) {
-    if (allSections[i].questionCount !== 0) {
-      return allSections[i]
+    const candidate = allSections[i]
+    if (candidate && candidate.questionCount !== 0) {
+      return candidate
     }
   }
   return null
@@ -159,68 +188,85 @@ const title = `${cleanSectionTitle} - ${subject} - 扶朕起来朕还能学`
 useHead({ title })
 
 const key = `${subjectCodes.get(subject)}/${sectionId}/${current}`
-const { data: bankPage, error } = await useAsyncData(`question-page:${key}`, () =>
-  $fetch(`/question-data/${key}.json`))
+const { data: bankPage, error } = await useAsyncData<QuestionPageData>(`question-page:${key}`, () =>
+  $fetch<QuestionPageData>(`/question-data/${key}.json`)
+)
 if (error.value || !bankPage.value) {
-  throw createError({ statusCode: error.value?.statusCode || 404, statusMessage: 'Question data unavailable' })
+  throw createError({
+    statusCode: error.value?.statusCode || 404,
+    statusMessage: 'Question data unavailable'
+  })
 }
 
-const linkToPage = targetPage => questionPagePath(subject, sectionId, targetPage)
+const linkToPage = (targetPage: number) => questionPagePath(subject, sectionId, targetPage)
 
-function sectionBadge (text) {
+function sectionBadge(text: string) {
   const count = parseQuestionCount(text)
-  if (count === 0) { return '暂无' }
+  if (count === 0) {
+    return '暂无'
+  }
   return count !== null ? `${count} 题` : ''
 }
 
-const statusMap = ref({})
+const statusMap = ref<Record<string, QuestionStatusPayload>>({})
 const allExpanded = ref(false)
-const bulkExplanation = ref(null)
+const bulkExplanation = ref<BulkExplanationCommand | null>(null)
 const resetSignal = ref(0)
 const showTopBtn = ref(false)
 
-const answeredCount = computed(() => Object.values(statusMap.value).filter(item => item.attempted).length)
-const correctCount = computed(() => Object.values(statusMap.value).filter(item => item.correct).length)
+const answeredCount = computed(
+  () => Object.values(statusMap.value).filter((item) => item.attempted).length
+)
+const correctCount = computed(
+  () => Object.values(statusMap.value).filter((item) => item.correct).length
+)
 
-function onStatusChange (payload) {
+function onStatusChange(payload: QuestionStatusPayload) {
   statusMap.value = {
     ...statusMap.value,
     [payload.id]: payload
   }
 }
 
-function toggleAllExplanations () {
+function toggleAllExplanations() {
   const open = !allExpanded.value
   allExpanded.value = open
   bulkExplanation.value = { open, seq: (bulkExplanation.value?.seq ?? 0) + 1 }
 }
 
-function resetAllQuestions () {
+function resetAllQuestions() {
   resetSignal.value++
   statusMap.value = {}
   allExpanded.value = false
 }
 
-function handleKeydown (event) {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) { return }
-  const tag = event.target?.tagName
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable) { return }
-  if (document.querySelector('dialog[open]')) { return }
+function handleKeydown(event: KeyboardEvent) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+    return
+  }
+  const target = event.target as HTMLElement | null
+  const tag = target?.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+    return
+  }
+  if (document.querySelector('dialog[open]')) {
+    return
+  }
 
   if (event.key === 'ArrowLeft' && current > 1) {
     event.preventDefault()
     navigateTo(linkToPage(current - 1))
-  } else if (event.key === 'ArrowRight' && current < bankPage.value.totalPages) {
+  } else if (event.key === 'ArrowRight' && bankPage.value && current < bankPage.value.totalPages) {
     event.preventDefault()
     navigateTo(linkToPage(current + 1))
   }
 }
 
-function handleScroll () {
+function handleScroll() {
   showTopBtn.value = window.scrollY > 400
 }
 
-function scrollToTop () {
+function scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
@@ -233,7 +279,7 @@ onMounted(() => {
     sectionTitle: currentSection.text,
     chapterTitle: currentSection.chapterText,
     page: current,
-    totalPages: bankPage.value.totalPages
+    totalPages: bankPage.value?.totalPages ?? 1
   })
   setExpandedChapter(subject, currentSection.chapterId)
   window.addEventListener('keydown', handleKeydown)

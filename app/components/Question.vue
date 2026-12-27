@@ -8,12 +8,7 @@
         </div>
 
         <div class="bar-right">
-          <button
-            v-if="hasAttempted"
-            type="button"
-            class="text-tool"
-            @click="resetAttempts"
-          >
+          <button v-if="hasAttempted" type="button" class="text-tool" @click="resetAttempts">
             重做
           </button>
           <button
@@ -75,32 +70,57 @@
     </div>
 
     <Crash v-if="!showExplanation" @click="toggleExplanation" />
-    <button v-else class="hide-explanation" type="button" @click="toggleExplanation">收起解析</button>
+    <button v-else class="hide-explanation" type="button" @click="toggleExplanation">
+      收起解析
+    </button>
   </article>
 </template>
 
-<script setup>
-import { formatDifficulty } from '~/utils/catalog.js'
+<script setup lang="ts">
+import type {
+  BulkExplanationCommand,
+  QuestionImage,
+  QuestionItem,
+  QuestionOption,
+  QuestionStatusPayload
+} from '#shared/types'
+import { formatDifficulty } from '~/utils/catalog'
 
-const OPTION_LABELS = ['A', 'B', 'C', 'D']
+const OPTION_LABELS = ['A', 'B', 'C', 'D'] as const
 
-const props = defineProps({
-  question: { type: Object, required: true },
-  no: { type: Number, required: true },
-  subject: { type: String, default: '' },
-  sectionId: { type: String, default: '' },
-  sectionTitle: { type: String, default: '' },
-  page: { type: Number, default: 1 },
-  eagerStem: Boolean,
-  eagerOptions: Boolean,
-  highPriorityStem: Boolean,
-  bulkExplanation: { type: Object, default: null },
-  resetSignal: { type: Number, default: 0 }
-})
+const props = withDefaults(
+  defineProps<{
+    question: QuestionItem
+    no: number
+    subject?: string
+    sectionId?: string
+    sectionTitle?: string
+    page?: number
+    eagerStem?: boolean
+    eagerOptions?: boolean
+    highPriorityStem?: boolean
+    bulkExplanation?: BulkExplanationCommand | null
+    resetSignal?: number
+  }>(),
+  {
+    subject: '',
+    sectionId: '',
+    sectionTitle: '',
+    page: 1,
+    eagerStem: false,
+    eagerOptions: false,
+    highPriorityStem: false,
+    bulkExplanation: null,
+    resetSignal: 0
+  }
+)
 
-const emit = defineEmits(['status-change'])
+const emit = defineEmits<{
+  'status-change': [payload: QuestionStatusPayload]
+}>()
 
-const imageMeta = value => (typeof value === 'string' ? { src: value } : (value ?? {}))
+const imageMeta = (value: QuestionImage | string | null | undefined): Partial<QuestionImage> =>
+  typeof value === 'string' ? { src: value } : (value ?? {})
 const stem = computed(() => imageMeta(props.question.stem))
 const explanation = computed(() => imageMeta(props.question.explanation))
 const difficulty = computed(() => formatDifficulty(props.question.diff))
@@ -108,13 +128,14 @@ const difficulty = computed(() => formatDifficulty(props.question.diff))
 const { options } = usePracticeOptions()
 const { ready, isBookmarked, toggleBookmark } = usePracticeProgress()
 
-const override = ref(null)
-const attempts = ref([])
+const override = ref<boolean | null>(null)
+const attempts = ref<number[]>([])
 
 const showExplanation = computed(() => override.value ?? options.value.showAnswer)
 const hasAttempted = computed(() => attempts.value.length > 0)
 const solvedCorrectly = computed(() =>
-  attempts.value.some(idx => props.question.options[idx]?.correct))
+  attempts.value.some((idx) => props.question.options[idx]?.correct)
+)
 
 const canBookmark = computed(() => Boolean(props.question.id && props.subject && props.sectionId))
 const bookmarked = computed(() => ready.value && isBookmarked(props.question.id))
@@ -123,12 +144,14 @@ const cardStatusClass = computed(() => ({
   'is-correct': solvedCorrectly.value
 }))
 
-function optionState (index, option) {
-  if (!attempts.value.includes(index)) { return 'idle' }
+function optionState(index: number, option: QuestionOption): 'idle' | 'correct' | 'wrong' {
+  if (!attempts.value.includes(index)) {
+    return 'idle'
+  }
   return option.correct ? 'correct' : 'wrong'
 }
 
-function emitStatus () {
+function emitStatus() {
   emit('status-change', {
     id: props.question.id,
     attempted: hasAttempted.value,
@@ -136,7 +159,7 @@ function emitStatus () {
   })
 }
 
-function selectOption (index, option) {
+function selectOption(index: number, option: QuestionOption) {
   if (!attempts.value.includes(index)) {
     attempts.value = [...attempts.value, index]
   }
@@ -146,17 +169,19 @@ function selectOption (index, option) {
   emitStatus()
 }
 
-function resetAttempts () {
+function resetAttempts() {
   attempts.value = []
   emitStatus()
 }
 
-function toggleExplanation () {
+function toggleExplanation() {
   override.value = !showExplanation.value
 }
 
-function handleBookmark () {
-  if (!canBookmark.value) { return }
+function handleBookmark() {
+  if (!canBookmark.value) {
+    return
+  }
   toggleBookmark({
     id: props.question.id,
     subject: props.subject,
@@ -168,17 +193,23 @@ function handleBookmark () {
   })
 }
 
-watch(() => props.bulkExplanation?.seq, () => {
-  if (props.bulkExplanation) {
-    override.value = props.bulkExplanation.open
+watch(
+  () => props.bulkExplanation?.seq,
+  () => {
+    if (props.bulkExplanation) {
+      override.value = props.bulkExplanation.open
+    }
   }
-})
+)
 
-watch(() => props.resetSignal, () => {
-  attempts.value = []
-  override.value = null
-  emitStatus()
-})
+watch(
+  () => props.resetSignal,
+  () => {
+    attempts.value = []
+    override.value = null
+    emitStatus()
+  }
+)
 </script>
 
 <style scoped>
@@ -223,10 +254,18 @@ watch(() => props.resetSignal, () => {
   border-radius: 3px;
 }
 
-.diff-easy { background: #4caf50; }
-.diff-medium { background: #ff9800; }
-.diff-hard { background: #f44336; }
-.diff-default { background: #607d8b; }
+.diff-easy {
+  background: #4caf50;
+}
+.diff-medium {
+  background: #ff9800;
+}
+.diff-hard {
+  background: #f44336;
+}
+.diff-default {
+  background: #607d8b;
+}
 
 .text-tool {
   padding: 0.15rem 0.4rem;

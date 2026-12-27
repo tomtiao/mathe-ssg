@@ -7,20 +7,31 @@
   >
     <AppIcon v-if="icon" :name="icon" class="link-icon" />
     <span class="link-title">{{ title }}</span>
-    <span v-if="badge" class="link-count" :class="{ 'count-accent': badgeAccent }">{{ badge }}</span>
+    <span v-if="badge" class="link-count" :class="{ 'count-accent': badgeAccent }">{{
+      badge
+    }}</span>
   </NuxtLink>
 </template>
 
-<script setup>
-defineProps({
-  to: { type: String, required: true },
-  icon: { type: String, default: '' },
-  title: { type: String, required: true },
-  active: Boolean,
-  muted: Boolean,
-  badge: { type: String, default: '' },
-  badgeAccent: Boolean
-})
+<script setup lang="ts">
+withDefaults(
+  defineProps<{
+    to: string
+    icon?: string
+    title: string
+    active?: boolean
+    muted?: boolean
+    badge?: string
+    badgeAccent?: boolean
+  }>(),
+  {
+    icon: '',
+    active: false,
+    muted: false,
+    badge: '',
+    badgeAccent: false
+  }
+)
 </script>
 
 <style scoped>
@@ -32,7 +43,9 @@ defineProps({
   padding: 0.55rem 1rem;
   text-decoration: none;
   color: var(--text);
-  transition: background-color 140ms ease, color 140ms ease;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
 }
 
 .link-item:hover,
@@ -43,7 +56,7 @@ defineProps({
 }
 
 .link-item.is-active,
-.link-item[aria-current="page"] {
+.link-item[aria-current='page'] {
   background: var(--purple-soft);
   color: var(--purple-dark);
   font-weight: 500;

@@ -4,14 +4,14 @@
     <main class="app-container shadow">
       <header class="lesson-header">
         <div class="header-top">
-          <h1 class="hint">{{ lesson.name }}</h1>
+          <h1 class="hint">{{ lesson?.name }}</h1>
           <nav class="subject-tabs" aria-label="切换学科">
             <NuxtLink
               v-for="course in courses"
               :key="course.name"
               :to="'/lesson/' + course.name"
               class="subject-tab"
-              :class="{ active: course.name === lesson.name }"
+              :class="{ active: course.name === lesson?.name }"
             >
               {{ course.name }}
             </NuxtLink>
@@ -27,7 +27,7 @@
               class="search-input"
               placeholder="搜索章节或知识点..."
               aria-label="搜索章节或知识点"
-            >
+            />
             <button
               v-if="query"
               type="button"
@@ -39,7 +39,7 @@
             </button>
           </div>
           <label class="hide-empty-label">
-            <input v-model="hideEmpty" type="checkbox">
+            <input v-model="hideEmpty" type="checkbox" />
             <span>仅看有题</span>
           </label>
         </div>
@@ -49,10 +49,10 @@
         </p>
       </header>
 
-      <hr class="divider">
+      <hr class="divider" />
 
       <SelectList
-        v-if="filteredChapters.length"
+        v-if="filteredChapters.length && lesson"
         :chapters="filteredChapters"
         :subject="lesson.name"
         :expand-all="Boolean(query.trim())"
@@ -65,16 +65,20 @@
   </div>
 </template>
 
-<script setup>
-import { parseQuestionCount } from '~/utils/catalog.js'
+<script setup lang="ts">
+import type { CatalogData, ChapterNode } from '#shared/types'
+import { parseQuestionCount } from '~/utils/catalog'
 
-definePageMeta({ key: route => route.path })
+definePageMeta({ key: (route) => route.path })
 
 const route = useRoute()
-const { data: catalog } = useNuxtData('question-catalog')
+const { data: catalog } = useNuxtData<CatalogData>('question-catalog')
 const courses = computed(() => catalog.value?.trees ?? [])
-const lesson = computed(() => courses.value.find(course =>
-  course.name === String(route.params.lessonName).replace(/\.html$/, '')))
+const lesson = computed(() =>
+  courses.value.find(
+    (course) => course.name === String(route.params.lessonName ?? '').replace(/\.html$/, '')
+  )
+)
 if (!lesson.value) {
   throw createError({ statusCode: 404, statusMessage: 'Subject not found' })
 }
@@ -88,14 +92,20 @@ const isFiltering = computed(() => Boolean(query.value.trim()) || hideEmpty.valu
 
 const filteredChapters = computed(() => {
   const keyword = query.value.trim().toLowerCase()
-  const result = []
+  const result: Array<ChapterNode & { children: NonNullable<ChapterNode['children']> }> = []
 
   for (const chapter of lesson.value?.data ?? []) {
     const chapterMatches = keyword && chapter.text.toLowerCase().includes(keyword)
     const children = (chapter.children ?? []).filter((section) => {
-      const count = parseQuestionCount(section.text) ?? (typeof section.count === 'number' ? section.count : null)
-      if (hideEmpty.value && count === 0) { return false }
-      if (!keyword || chapterMatches) { return true }
+      const count =
+        parseQuestionCount(section.text) ??
+        (typeof section.count === 'number' ? section.count : null)
+      if (hideEmpty.value && count === 0) {
+        return false
+      }
+      if (!keyword || chapterMatches) {
+        return true
+      }
       return section.text.toLowerCase().includes(keyword)
     })
 
@@ -107,9 +117,10 @@ const filteredChapters = computed(() => {
 })
 
 const matchedSectionCount = computed(() =>
-  filteredChapters.value.reduce((sum, chapter) => sum + chapter.children.length, 0))
+  filteredChapters.value.reduce((sum, chapter) => sum + chapter.children.length, 0)
+)
 
-function clearFilters () {
+function clearFilters() {
   query.value = ''
   hideEmpty.value = false
 }

@@ -6,7 +6,7 @@
         <label class="setting-row">
           <span class="setting-label">默认显示答案</span>
           <span class="setting-switch">
-            <input v-model="options.showAnswer" type="checkbox" role="switch" @change="save">
+            <input v-model="options.showAnswer" type="checkbox" role="switch" @change="save" />
             <span class="switch-appearance" aria-hidden="true" />
           </span>
         </label>
@@ -14,7 +14,7 @@
         <label class="setting-row">
           <span class="setting-label">默认标记答案</span>
           <span class="setting-switch">
-            <input v-model="options.markAnswer" type="checkbox" role="switch" @change="save">
+            <input v-model="options.markAnswer" type="checkbox" role="switch" @change="save" />
             <span class="switch-appearance" aria-hidden="true" />
           </span>
         </label>
@@ -22,7 +22,12 @@
         <label class="setting-row">
           <span class="setting-label">答错自动展开解析</span>
           <span class="setting-switch">
-            <input v-model="options.autoExpandOnWrong" type="checkbox" role="switch" @change="save">
+            <input
+              v-model="options.autoExpandOnWrong"
+              type="checkbox"
+              role="switch"
+              @change="save"
+            />
             <span class="switch-appearance" aria-hidden="true" />
           </span>
         </label>
@@ -56,17 +61,18 @@
               max="2"
               step="0.1"
               @input="onScaleInput"
-            >
+            />
           </span>
         </label>
 
         <div class="preview-line" aria-label="公式缩放预览">
           <span class="formula-sample" :style="{ zoom: options.imgScale }">
-            lim<sub>x→0</sub> (sin x) / x = 1,&nbsp;&nbsp;∫<sub>0</sub><sup>1</sup> x<sup>2</sup> dx = 1/3
+            lim<sub>x→0</sub> (sin x) / x = 1,&nbsp;&nbsp;∫<sub>0</sub><sup>1</sup> x<sup>2</sup> dx
+            = 1/3
           </span>
         </div>
 
-        <hr>
+        <hr />
 
         <p v-if="ready" class="data-note">
           本地已记录 {{ historyCount }} 个小节进度，收藏 {{ bookmarks.length }} 道题目。
@@ -99,10 +105,12 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { PracticeTheme } from '#shared/types'
+
 useHead({ title: '设置 - 扶朕起来朕还能学' })
 
-const THEME_OPTIONS = [
+const THEME_OPTIONS: ReadonlyArray<{ value: PracticeTheme; label: string }> = [
   { value: 'system', label: '跟随系统' },
   { value: 'light', label: '浅色' },
   { value: 'dark', label: '深色' }
@@ -112,15 +120,18 @@ const { options, save, setImgScale, setTheme, reset } = usePracticeOptions()
 const { ready, sectionHistory, bookmarks, clearProgress } = usePracticeProgress()
 
 const historyCount = computed(() => Object.keys(sectionHistory.value).length)
-const confirmAction = ref('')
+const confirmAction = ref<'' | 'history' | 'settings'>('')
 const notice = ref('')
-let actionTimer = null
+let actionTimer: ReturnType<typeof setTimeout> | undefined
 
-function onScaleInput (event) {
-  setImgScale(event.target.value)
+function onScaleInput(event: Event) {
+  const input = event.target as HTMLInputElement | null
+  if (input) {
+    setImgScale(input.value)
+  }
 }
 
-function showNotice (text) {
+function showNotice(text: string) {
   notice.value = text
   clearTimeout(actionTimer)
   actionTimer = setTimeout(() => {
@@ -129,13 +140,15 @@ function showNotice (text) {
   }, 3500)
 }
 
-function armConfirm (key) {
+function armConfirm(key: 'history' | 'settings') {
   confirmAction.value = key
   clearTimeout(actionTimer)
-  actionTimer = setTimeout(() => { confirmAction.value = '' }, 4000)
+  actionTimer = setTimeout(() => {
+    confirmAction.value = ''
+  }, 4000)
 }
 
-function handleHistoryClear () {
+function handleHistoryClear() {
   if (confirmAction.value !== 'history') {
     armConfirm('history')
     return
@@ -145,7 +158,7 @@ function handleHistoryClear () {
   showNotice('已清除刷题进度。')
 }
 
-function handleResetSettings () {
+function handleResetSettings() {
   if (confirmAction.value !== 'settings') {
     armConfirm('settings')
     return
@@ -214,7 +227,9 @@ onBeforeUnmount(() => clearTimeout(actionTimer))
   inset: 5px 0 5px 2px;
   border-radius: 30px;
   background: var(--control-track);
-  transition: background-color 180ms ease, opacity 180ms ease;
+  transition:
+    background-color 180ms ease,
+    opacity 180ms ease;
 }
 
 .switch-appearance::after {
@@ -224,8 +239,13 @@ onBeforeUnmount(() => clearTimeout(actionTimer))
   height: 20px;
   border-radius: 50%;
   background: #fafafa;
-  box-shadow: 0 2px 1px -1px #0003, 0 1px 1px #00000024, 0 1px 3px #0000001f;
-  transition: transform 180ms ease, background-color 180ms ease;
+  box-shadow:
+    0 2px 1px -1px #0003,
+    0 1px 1px #00000024,
+    0 1px 3px #0000001f;
+  transition:
+    transform 180ms ease,
+    background-color 180ms ease;
 }
 
 .setting-switch input:checked + .switch-appearance::before {
@@ -288,7 +308,11 @@ onBeforeUnmount(() => clearTimeout(actionTimer))
 
 .setting-slider::-webkit-slider-runnable-track {
   height: 2px;
-  background: linear-gradient(to right, var(--control-color) var(--slider-position), var(--control-track) var(--slider-position));
+  background: linear-gradient(
+    to right,
+    var(--control-color) var(--slider-position),
+    var(--control-track) var(--slider-position)
+  );
 }
 
 .setting-slider::-moz-range-track {
@@ -329,7 +353,7 @@ onBeforeUnmount(() => clearTimeout(actionTimer))
 }
 
 .formula-sample {
-  font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+  font-family: 'Cambria Math', 'Times New Roman', Georgia, serif;
   font-size: 18px;
   color: var(--text);
   white-space: nowrap;

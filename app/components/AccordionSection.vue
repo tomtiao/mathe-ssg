@@ -19,13 +19,22 @@
   </div>
 </template>
 
-<script setup>
-defineProps({
-  title: { type: String, required: true },
-  badge: { type: String, default: '' },
-  expanded: Boolean
-})
-defineEmits(['toggle'])
+<script setup lang="ts">
+withDefaults(
+  defineProps<{
+    title: string
+    badge?: string
+    expanded?: boolean
+  }>(),
+  {
+    badge: '',
+    expanded: false
+  }
+)
+
+defineEmits<{
+  toggle: []
+}>()
 
 const panelId = useId()
 </script>

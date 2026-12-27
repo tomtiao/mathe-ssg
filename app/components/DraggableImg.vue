@@ -44,7 +44,7 @@
             :decoding="fetchpriority === 'high' ? 'sync' : 'async'"
             draggable="false"
             @load="updateOverflow"
-          >
+          />
           <span v-else class="missing-image">{{ alt }}图片缺失</span>
         </div>
       </div>
@@ -55,32 +55,52 @@
   </div>
 </template>
 
-<script setup>
-const props = defineProps({
-  src: { type: String, default: null },
-  alt: { type: String, required: true },
-  width: { type: Number, default: undefined },
-  height: { type: Number, default: undefined },
-  loading: { type: String, default: 'lazy' },
-  fetchpriority: { type: String, default: undefined },
-  interactive: Boolean,
-  selected: Boolean,
-  state: { type: String, default: 'idle' }, // 'idle' | 'correct' | 'wrong'
-  optionLabel: { type: String, default: '' },
-  imgScale: { type: Number, default: 1 },
-  marked: Boolean
-})
+<script setup lang="ts">
+const props = withDefaults(
+  defineProps<{
+    src?: string | null
+    alt: string
+    width?: number
+    height?: number
+    loading?: 'lazy' | 'eager'
+    fetchpriority?: 'high' | 'low' | 'auto'
+    interactive?: boolean
+    selected?: boolean
+    state?: 'idle' | 'correct' | 'wrong'
+    optionLabel?: string
+    imgScale?: number
+    marked?: boolean
+  }>(),
+  {
+    src: null,
+    loading: 'lazy',
+    interactive: false,
+    selected: false,
+    state: 'idle',
+    optionLabel: '',
+    imgScale: 1,
+    marked: false
+  }
+)
 
-const emit = defineEmits(['select'])
+const emit = defineEmits<{
+  select: []
+}>()
 
-const scrollEl = ref(null)
+interface DragStart {
+  id: number
+  x: number
+  scrollLeft: number
+}
+
+const scrollEl = ref<HTMLDivElement | null>(null)
 const canScrollLeft = ref(false)
 const canScrollRight = ref(false)
 const isDragging = ref(false)
 
-let dragStart = null
+let dragStart: DragStart | null = null
 let dragged = false
-let resizeObserver = null
+let resizeObserver: ResizeObserver | null = null
 
 const isScrollable = computed(() => canScrollLeft.value || canScrollRight.value)
 
@@ -90,47 +110,62 @@ const rootClasses = computed(() => ({
   'state-wrong': props.state === 'wrong'
 }))
 
-function updateOverflow () {
+function updateOverflow() {
   const el = scrollEl.value
-  if (!el) { return }
+  if (!el) {
+    return
+  }
   const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth)
   canScrollLeft.value = el.scrollLeft > 2
   canScrollRight.value = maxScroll - el.scrollLeft > 2
 }
 
-function handleScroll () {
+function handleScroll() {
   updateOverflow()
 }
 
-function startDrag (event) {
+function startDrag(event: PointerEvent) {
   dragged = false
-  const el = event.currentTarget
-  if (event.pointerType !== 'touch' && event.isPrimary && event.button === 0 &&
-      el.scrollWidth > el.clientWidth + 2) {
+  const el = event.currentTarget as HTMLDivElement | null
+  if (
+    el &&
+    event.pointerType !== 'touch' &&
+    event.isPrimary &&
+    event.button === 0 &&
+    el.scrollWidth > el.clientWidth + 2
+  ) {
     dragStart = { id: event.pointerId, x: event.clientX, scrollLeft: el.scrollLeft }
   }
 }
 
-function moveDrag (event) {
-  if (!dragStart || event.pointerId !== dragStart.id) { return }
+function moveDrag(event: PointerEvent) {
+  if (!dragStart || event.pointerId !== dragStart.id) {
+    return
+  }
+  const el = event.currentTarget as HTMLDivElement | null
+  if (!el) {
+    return
+  }
   const distance = event.clientX - dragStart.x
   if (!dragged) {
-    if (Math.abs(distance) < 4) { return }
+    if (Math.abs(distance) < 4) {
+      return
+    }
     dragged = true
     isDragging.value = true
-    event.currentTarget.setPointerCapture(dragStart.id)
+    el.setPointerCapture(dragStart.id)
   }
-  event.currentTarget.scrollLeft = dragStart.scrollLeft - distance
+  el.scrollLeft = dragStart.scrollLeft - distance
 }
 
-function endDrag (event) {
+function endDrag(event: PointerEvent) {
   if (dragStart?.id === event.pointerId) {
     dragStart = null
     isDragging.value = false
   }
 }
 
-function ignoreDragClick (event) {
+function ignoreDragClick(event: MouseEvent) {
   if (dragged && event.detail > 0) {
     event.preventDefault()
     event.stopImmediatePropagation()
@@ -138,18 +173,26 @@ function ignoreDragClick (event) {
   }
 }
 
-function handleActivate () {
-  if (!props.interactive) { return }
+function handleActivate() {
+  if (!props.interactive) {
+    return
+  }
   emit('select')
 }
 
-watch(() => props.imgScale, () => {
-  nextTick(updateOverflow)
-})
+watch(
+  () => props.imgScale,
+  () => {
+    nextTick(updateOverflow)
+  }
+)
 
-watch(() => props.src, () => {
-  nextTick(updateOverflow)
-})
+watch(
+  () => props.src,
+  () => {
+    nextTick(updateOverflow)
+  }
+)
 
 onMounted(() => {
   updateOverflow()
@@ -171,7 +214,9 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: stretch;
   border-left: 3px solid transparent;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
 }
 
 .drag-img.is-interactive {
@@ -289,7 +334,7 @@ img {
   -webkit-user-drag: none;
 }
 
-[data-theme="dark"] img {
+[data-theme='dark'] img {
   filter: brightness(1.06) contrast(1.18) invert(1) hue-rotate(180deg);
   mix-blend-mode: screen;
 }

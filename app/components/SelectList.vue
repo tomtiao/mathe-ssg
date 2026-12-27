@@ -27,26 +27,32 @@
           :to="resumeLink(section.id)"
           class="resume-link"
         >
-          续做第{{ sectionProgress(section.id).page }}页
+          续做第{{ sectionProgress(section.id)?.page }}页
         </NuxtLink>
       </div>
     </AccordionSection>
   </div>
 </template>
 
-<script setup>
-import { questionPagePath } from '#shared/question-bank.mjs'
-import { parseQuestionCount, stripCountSuffix } from '~/utils/catalog.js'
+<script setup lang="ts">
+import type { ChapterNode, SectionNode } from '#shared/types'
+import { questionPagePath } from '#shared/question-bank'
+import { parseQuestionCount, stripCountSuffix } from '~/utils/catalog'
 
-const props = defineProps({
-  chapters: { type: Array, required: true },
-  subject: { type: String, required: true },
-  expandAll: Boolean
-})
+const props = withDefaults(
+  defineProps<{
+    chapters: ChapterNode[]
+    subject: string
+    expandAll?: boolean
+  }>(),
+  {
+    expandAll: false
+  }
+)
 
 const { ready, getExpandedChapter, setExpandedChapter, getSectionProgress } = usePracticeProgress()
 
-const localExpanded = ref(null)
+const localExpanded = ref<string | null>(null)
 
 const activeChapter = computed(() => {
   if (ready.value) {
@@ -55,46 +61,48 @@ const activeChapter = computed(() => {
   return localExpanded.value
 })
 
-function isExpanded (id) {
+function isExpanded(id: string) {
   return props.expandAll || activeChapter.value === id
 }
 
-function toggleChapter (id) {
+function toggleChapter(id: string) {
   const next = activeChapter.value === id ? null : id
   localExpanded.value = next
   setExpandedChapter(props.subject, next)
 }
 
-function chapterBadge (text) {
+function chapterBadge(text: string) {
   const count = parseQuestionCount(text)
   return count !== null ? `${count} 题` : ''
 }
 
-function getCount (section) {
+function getCount(section: SectionNode) {
   const parsed = parseQuestionCount(section.text)
   return parsed ?? (typeof section.count === 'number' ? section.count : null)
 }
 
-function isEmpty (section) {
+function isEmpty(section: SectionNode) {
   return getCount(section) === 0
 }
 
-function sectionBadge (section) {
+function sectionBadge(section: SectionNode) {
   const count = getCount(section)
-  if (count === 0) { return '暂无' }
+  if (count === 0) {
+    return '暂无'
+  }
   return count !== null ? `${count} 题` : ''
 }
 
-function sectionProgress (sectionId) {
+function sectionProgress(sectionId: string) {
   const info = getSectionProgress(props.subject, sectionId)
   return info && info.page > 0 ? info : null
 }
 
-function sectionLink (section) {
+function sectionLink(section: SectionNode) {
   return questionPagePath(props.subject, section.id, 1)
 }
 
-function resumeLink (sectionId) {
+function resumeLink(sectionId: string) {
   const info = sectionProgress(sectionId)
   return questionPagePath(props.subject, sectionId, info?.page ?? 1)
 }

@@ -1,6 +1,7 @@
 :root {
   color-scheme: light;
-  font-family: Avenir, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+  font-family:
+    Avenir, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
   color: var(--text);
   background: var(--bg);
   --purple: #9c27b0;
@@ -34,7 +35,7 @@
   --toolbar-height: 56px;
 }
 
-[data-theme="dark"] {
+[data-theme='dark'] {
   color-scheme: dark;
   --purple: #7b1fa2;
   --purple-hover: #8e24aa;
@@ -63,7 +64,9 @@
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -109,7 +112,10 @@ body {
   }
 }
 
-button, input, select, textarea {
+button,
+input,
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -149,7 +155,7 @@ hr {
 }
 
 #app::before {
-  content: "";
+  content: '';
   position: fixed;
   z-index: -1;
   inset: 0;
@@ -158,7 +164,7 @@ hr {
   pointer-events: none;
 }
 
-[data-theme="dark"] #app::before {
+[data-theme='dark'] #app::before {
   background: url('./miku_back.webp') no-repeat center / cover;
   opacity: 0.14;
   filter: brightness(0.75) contrast(1.05);
