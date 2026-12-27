@@ -1,7 +1,7 @@
 <template>
   <div class="about">
-    <Bar title="关于 - 扶朕起来朕还能学" />
-    <div class="app-container shadow">
+    <Bar title="关于 - 扶朕起来朕还能学" back-to="/" />
+    <main class="app-container shadow">
       <div class="about-container">
         <h2>关于 扶朕起来朕还能学</h2>
         <hr>
@@ -17,7 +17,7 @@
         </p>
         <ul>
           <li>
-            <a href="https://cn.vuejs.org/index.html">Vue.js</a> - 前端框架
+            <a href="https://cn.vuejs.org/">Vue.js</a> - 前端框架
           </li>
           <li>
             <a href="https://github.com/gin-gonic/gin">Gin</a> - 后端框架
@@ -25,7 +25,7 @@
         </ul>
         <p>
           Going Full Static, by
-          <a href="https://github.com/tomtiao">tomtiao</a> using <a href="https://nuxt.com/">Nuxt.js</a>.
+          <a href="https://github.com/tomtiao">tomtiao</a> using <a href="https://nuxt.com/">Nuxt</a>.
         </p>
         <p>
           背景图片：
@@ -35,7 +35,7 @@
           <a href="https://www.pixiv.net/member.php?id=15956">@千歳坂すず</a>。
         </p>
       </div>
-    </div>
+    </main>
   </div>
 </template>
 
@@ -45,13 +45,16 @@ useHead({ title: '关于 - 扶朕起来朕还能学' })
 
 <style scoped>
 .about-container {
-  padding: 0 3rem 1rem 3rem;
+  padding: 0.5rem 2.5rem 1.25rem;
   text-align: left;
-  font-size: 1.2rem;
+  font-size: 1.05rem;
+  line-height: 1.65;
 }
-@media only screen and (max-width: 600px) {
+
+@media (max-width: 600px) {
   .about-container {
-    padding: 0 0.5rem 0.5rem 0.5rem;
+    padding: 0.35rem 0.9rem 1rem;
+    font-size: 1rem;
   }
 }
 </style>

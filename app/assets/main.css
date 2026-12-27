@@ -1,17 +1,106 @@
 :root {
-  font-family: Avenir, "Segoe UI", Arial, sans-serif;
-  color: #2c3e50;
-  background: #fafafa;
+  color-scheme: light;
+  font-family: Avenir, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg);
   --purple: #9c27b0;
+  --purple-hover: #8e24aa;
+  --purple-dark: #7b1fa2;
+  --purple-soft: #f3e8f6;
+  --accent: #ff4081;
+  --blue: #2196f3;
+  --bg: #fafafa;
+  --surface: rgba(255, 255, 255, 0.86);
+  --surface-solid: #ffffff;
+  --surface-muted: #f5f5f5;
+  --surface-hover: rgba(156, 39, 176, 0.06);
+  --border: #e0dce4;
+  --text: #2c3e50;
+  --text-muted: #666666;
+  --success: #2e7d32;
+  --success-bg: #e8f5e9;
+  --success-border: #66bb6a;
+  --badge-correct-bg: #388e3c;
+  --danger: #c62828;
+  --danger-bg: #ffebee;
+  --danger-border: #ef5350;
+  --badge-wrong-bg: #d32f2f;
+  --warn: darkorange;
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.16);
+  --shadow-md: 0 3px 8px rgba(0, 0, 0, 0.2);
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
   --toolbar-height: 56px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --purple: #7b1fa2;
+  --purple-hover: #8e24aa;
+  --purple-dark: #ce93d8;
+  --purple-soft: rgba(206, 147, 216, 0.14);
+  --accent: #ff6b9d;
+  --blue: #42a5f5;
+  --bg: #141418;
+  --surface: rgba(28, 28, 34, 0.88);
+  --surface-solid: #1e1e24;
+  --surface-muted: #26262e;
+  --surface-hover: rgba(206, 147, 216, 0.08);
+  --border: #33333d;
+  --text: #e6e4ec;
+  --text-muted: #9c99a8;
+  --success: #81c784;
+  --success-bg: rgba(76, 175, 80, 0.18);
+  --success-border: #66bb6a;
+  --badge-correct-bg: #2e7d32;
+  --danger: #ef9a9a;
+  --danger-bg: rgba(244, 67, 54, 0.16);
+  --danger-border: #e57373;
+  --badge-wrong-bg: #c62828;
+  --warn: #ffb74d;
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
 *, *::before, *::after {
   box-sizing: border-box;
 }
 
+html {
+  background: var(--bg);
+  color: var(--text);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 140ms;
+  animation-timing-function: ease-out;
+}
+
+::view-transition-group(app-toolbar) {
+  z-index: 10;
+  animation-duration: 140ms;
+}
+
+::view-transition-old(app-toolbar),
+::view-transition-new(app-toolbar) {
+  animation-duration: 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 body {
   margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.55;
 }
 
 @media (min-width: 600px) {
@@ -20,27 +109,41 @@ body {
   }
 }
 
-button, input {
+button, input, select, textarea {
   font: inherit;
+  color: inherit;
 }
 
 button {
   cursor: pointer;
 }
 
+:focus-visible {
+  outline: 2px solid var(--purple-dark);
+  outline-offset: 2px;
+}
+
 a {
-  color: #ff4081;
+  color: var(--accent);
   text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 hr {
   border: 0;
-  border-top: 1px solid #ded9e1;
+  border-top: 1px solid var(--border);
+  margin: 0.75rem 0;
 }
 
 #app {
   position: relative;
   isolation: isolate;
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
   text-align: center;
 }
@@ -52,25 +155,51 @@ hr {
   inset: 0;
   background: url('./miku_back.webp') no-repeat center;
   opacity: 0.2;
+  pointer-events: none;
+}
+
+[data-theme="dark"] #app::before {
+  background: url('./miku_back.webp') no-repeat center / cover;
+  opacity: 0.14;
+  filter: brightness(0.75) contrast(1.05);
+  -webkit-mask-image: radial-gradient(ellipse 72% 72% at center, #000 45%, transparent 96%);
+  mask-image: radial-gradient(ellipse 72% 72% at center, #000 45%, transparent 96%);
 }
 
 .app-container {
-  padding-top: var(--toolbar-height);
+  flex: 1;
+  width: 100%;
   max-width: 1024px;
   margin: 0 auto;
+  padding-top: var(--toolbar-height);
 }
 
 .shadow {
-  background: rgba(255, 255, 255, 0.8);
-  box-shadow: 0 2px 4px #0003;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .footer {
   font-size: 0.8rem;
-  line-height: 1rem;
-  margin: 1rem 0 0.5rem;
+  line-height: 1.25rem;
+  color: var(--text-muted);
+  margin: auto 0 0;
+  padding: 1rem 0 0.65rem;
 }
 
 .footer .heart {
-  font-size: 10px;
+  font-size: 11px;
+  color: var(--accent);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

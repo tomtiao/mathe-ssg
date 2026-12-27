@@ -7,7 +7,8 @@
       :aria-controls="panelId"
       @click="$emit('toggle')"
     >
-      <span>{{ title }}</span>
+      <span class="accordion-title">{{ title }}</span>
+      <span v-if="badge" class="accordion-count">{{ badge }}</span>
       <AppIcon name="keyboard_arrow_down" class="accordion-arrow" />
     </button>
     <div :id="panelId" class="accordion-panel" :inert="!expanded">
@@ -21,6 +22,7 @@
 <script setup>
 defineProps({
   title: { type: String, required: true },
+  badge: { type: String, default: '' },
   expanded: Boolean
 })
 defineEmits(['toggle'])
@@ -30,24 +32,52 @@ const panelId = useId()
 
 <style scoped>
 .accordion-section {
-  --accordion-motion: 450ms cubic-bezier(0.23, 1, 0.32, 1);
+  --accordion-motion: 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  border-bottom: 1px solid var(--border);
+}
+
+.accordion-section:last-child {
+  border-bottom: 0;
 }
 
 .accordion-toggle {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 0.75rem;
   width: 100%;
-  padding: 0.85rem 1rem;
+  min-height: 48px;
+  padding: 0.8rem 1rem;
   border: 0;
   background: transparent;
-  color: inherit;
+  color: var(--text);
   text-align: left;
+  transition: background-color 140ms ease;
+}
+
+.accordion-toggle:hover,
+.accordion-toggle:focus-visible {
+  background: var(--surface-hover);
+}
+
+.expanded .accordion-toggle {
+  color: var(--purple-dark);
+}
+
+.accordion-title {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.accordion-count {
+  flex-shrink: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
 }
 
 .accordion-arrow {
   flex-shrink: 0;
+  color: var(--text-muted);
   transition: transform var(--accordion-motion);
 }
 
@@ -71,7 +101,8 @@ const panelId = useId()
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .accordion-arrow, .accordion-panel {
+  .accordion-arrow,
+  .accordion-panel {
     transition: none;
   }
 }

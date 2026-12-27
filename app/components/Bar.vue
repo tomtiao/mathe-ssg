@@ -1,23 +1,50 @@
 <template>
   <div id="bar">
-    <header v-show="visible" class="toolbar">
-      <button type="button" aria-label="打开菜单" aria-haspopup="dialog" @click="drawer.showModal()">
+    <header class="toolbar" :class="{ 'toolbar-hidden': !visible }">
+      <button type="button" class="icon-btn" aria-label="打开菜单" aria-haspopup="dialog" @click="openMenu">
         <AppIcon name="menu" />
       </button>
-      <button type="button" aria-label="返回上一页" @click="router.back()">
+      <button v-if="!hideBack" type="button" class="icon-btn" aria-label="返回上一页" @click="goBack">
         <AppIcon name="undo" />
       </button>
       <span class="title">{{ title }}</span>
+      <button
+        type="button"
+        class="icon-btn theme-btn"
+        :aria-label="themeAriaLabel"
+        :title="themeAriaLabel"
+        @click="cycleTheme"
+      >
+        <AppIcon :name="themeIcon" />
+      </button>
     </header>
     <dialog ref="drawer" class="drawer" aria-label="站点导航" @click.self="closeMenu">
+      <div class="drawer-header">
+        <span class="drawer-title">扶朕起来朕还能学</span>
+        <button type="button" class="icon-btn drawer-close" aria-label="关闭菜单" @click="closeMenu">
+          <AppIcon name="close" />
+        </button>
+      </div>
       <nav class="navigation" @click="closeOnLink">
         <slot>
           <LinkItem to="/" icon="home" title="主页" />
           <hr>
-          <LinkItem v-for="lesson in lessons" :key="lesson.name" :to="'/lesson/' + lesson.name"
-            icon="book" :title="lesson.name" />
+          <LinkItem
+            v-for="lesson in lessons"
+            :key="lesson.name"
+            :to="'/lesson/' + lesson.name"
+            :icon="getSubjectMeta(lesson.name).icon"
+            :title="lesson.name"
+          />
           <hr>
         </slot>
+        <LinkItem
+          to="/favorites"
+          icon="star"
+          title="我的收藏"
+          :badge="bookmarkBadge"
+          :badge-accent="Boolean(bookmarkBadge)"
+        />
         <LinkItem to="/settings" icon="settings" title="设置" />
         <LinkItem to="/about" icon="info" title="关于" />
       </nav>
@@ -26,29 +53,83 @@
 </template>
 
 <script setup>
-defineProps({ title: { type: String, default: '扶朕起来朕还能学' } })
+import { getSubjectMeta } from '~/utils/catalog.js'
+
+const props = defineProps({
+  title: { type: String, default: '扶朕起来朕还能学' },
+  backTo: { type: String, default: '/' },
+  hideBack: Boolean
+})
 
 const route = useRoute()
 const router = useRouter()
 const { data: catalog } = useNuxtData('question-catalog')
-const lessons = computed(() => catalog.value?.trees ?? [])
+const { options, cycleTheme } = usePracticeOptions()
+const { ready, bookmarks } = usePracticeProgress()
+
+const FALLBACK_LESSONS = [
+  { name: '高等数学' },
+  { name: '概率统计' },
+  { name: '线性代数' },
+  { name: '复变函数' }
+]
+const lessons = computed(() => (catalog.value?.trees?.length ? catalog.value.trees : FALLBACK_LESSONS))
 const drawer = ref(null)
 const visible = ref(true)
 let lastScrollPosition = 0
+
+const bookmarkBadge = computed(() => (ready.value && bookmarks.value.length > 0 ? String(bookmarks.value.length) : ''))
+
+const themeIcon = computed(() => {
+  if (options.value.theme === 'dark') { return 'dark_mode' }
+  if (options.value.theme === 'light') { return 'light_mode' }
+  return 'brightness_auto'
+})
+
+const themeAriaLabel = computed(() => {
+  if (options.value.theme === 'dark') { return '当前：深色模式（点击切换）' }
+  if (options.value.theme === 'light') { return '当前：浅色模式（点击切换）' }
+  return '当前：跟随系统主题（点击切换）'
+})
+
+async function openMenu () {
+  if (!drawer.value) { return }
+  visible.value = true
+  drawer.value.classList.remove('no-transition')
+  drawer.value.showModal()
+  await nextTick()
+  const active = drawer.value.querySelector('[aria-current="page"], .is-active')
+  active?.scrollIntoView({ block: 'center', behavior: 'instant' })
+}
 
 function closeMenu () {
   drawer.value?.close()
 }
 
 function closeOnLink (event) {
-  if (event.target.closest('a')) { closeMenu() }
+  if (event.target.closest('a')) {
+    drawer.value?.classList.add('no-transition')
+    closeMenu()
+  }
+}
+
+function goBack () {
+  if (typeof window !== 'undefined' && window.history.state?.back) {
+    router.back()
+  } else {
+    navigateTo(props.backTo || '/')
+  }
 }
 
 function handleScroll () {
+  if (drawer.value?.open) {
+    visible.value = true
+    return
+  }
   const position = window.scrollY
   const delta = position - lastScrollPosition
-  if (position < 200 || delta < -10) { visible.value = true }
-  else if (delta > 10) { visible.value = false }
+  if (position < 120 || delta < -8) { visible.value = true }
+  else if (delta > 12) { visible.value = false }
   lastScrollPosition = position
 }
 
@@ -60,47 +141,68 @@ onUnmounted(() => window.removeEventListener('scroll', handleScroll))
 <style scoped>
 .toolbar {
   position: fixed;
-  z-index: 20;
+  z-index: 30;
   inset: 0 0 auto;
   display: flex;
   align-items: center;
+  gap: 2px;
   height: var(--toolbar-height);
   padding: 0 8px;
   background: var(--purple);
-  color: white;
+  color: #fff;
   text-align: left;
-  box-shadow: 0 2px 4px #0004;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  view-transition-name: app-toolbar;
+  transform: translateY(0);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.toolbar button {
+.toolbar-hidden {
+  transform: translateY(-100%);
+}
+
+.icon-btn {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   flex-shrink: 0;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: none;
+  background: transparent;
   color: inherit;
+  transition: background-color 140ms ease;
 }
 
-.toolbar button:hover, .toolbar button:focus-visible {
-  background: #fff2;
+.icon-btn:hover,
+.icon-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.theme-btn {
+  margin-left: auto;
+}
+
+.theme-btn .app-icon {
+  font-size: 21px;
 }
 
 .title {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding-left: 8px;
-  font-size: 20px;
+  padding: 0 6px;
+  font-size: 17px;
+  font-weight: 600;
   line-height: var(--toolbar-height);
 }
 
 @media (min-width: 600px) {
   .title {
-    font-size: 24px;
+    font-size: 19px;
   }
 }
 
@@ -109,25 +211,35 @@ onUnmounted(() => window.removeEventListener('scroll', handleScroll))
   margin: 0;
   padding: 0;
   border: none;
-  width: min(280px, 85vw);
+  width: min(300px, 86vw);
+  max-width: none;
   height: 100%;
   max-height: none;
-  color: inherit;
-  background: white;
+  flex-direction: column;
+  color: var(--text);
+  background: var(--surface-solid);
   text-align: left;
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
   transform: translateX(-100%);
   transition:
-    transform 240ms ease-in-out,
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
     display 240ms allow-discrete,
     overlay 240ms allow-discrete;
 }
 
 .drawer[open] {
+  display: flex;
   transform: translateX(0);
 }
 
+.drawer.no-transition,
+.drawer.no-transition::backdrop {
+  transition: none;
+}
+
 .drawer::backdrop {
-  background: #0006;
+  background: rgba(0, 0, 0, 0.48);
   opacity: 0;
   transition:
     opacity 240ms ease-in-out,
@@ -149,13 +261,45 @@ onUnmounted(() => window.removeEventListener('scroll', handleScroll))
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .drawer, .drawer::backdrop {
-    transition: none;
-  }
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  min-height: var(--toolbar-height);
+  padding: 0 6px 0 16px;
+  background: var(--purple);
+  color: #fff;
+}
+
+.drawer-title {
+  font-size: 16px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drawer-close {
+  color: #fff;
 }
 
 .navigation {
-  padding: 8px 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 0 20px;
+}
+
+.navigation hr {
+  margin: 6px 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar,
+  .drawer,
+  .drawer::backdrop {
+    transition: none;
+  }
 }
 </style>

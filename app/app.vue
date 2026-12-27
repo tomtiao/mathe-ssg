@@ -18,6 +18,10 @@ await useAsyncData('question-catalog', async () => config.public.hasQuestionBank
   ? $fetch('/question-data/catalog.json')
   : { trees: (await import('../trees.json')).default, update: 0 })
 
-const { initialize } = usePracticeOptions()
-onMounted(initialize)
+const { initialize: initOptions } = usePracticeOptions()
+const { initialize: initProgress } = usePracticeProgress()
+onMounted(() => {
+  initOptions()
+  initProgress()
+})
 </script>
